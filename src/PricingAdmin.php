@@ -337,9 +337,10 @@ final class PricingAdmin {
                 self::fail(I18n::t('admin.msg.promo.fixed_price_scope'));
             }
         } else {
-            if ($filled('cond_min_qty', 'cond_product_skus') || $lists['cond_category_ids'] || $lists['cond_brand_ids']) {
+            if ($filled('cond_min_qty') || ($coupon === '' && $filled('cond_product_skus')) || $lists['cond_category_ids'] || $lists['cond_brand_ids']) {
                 self::fail(I18n::t('admin.msg.promo.cart_product_conditions'));
             }
+            if ($filled('cond_product_skus')) $conditions['product_ids'] = self::productIds($f['cond_product_skus']);
             if ($filled('cond_min_subtotal')) $conditions['min_subtotal'] = self::money($f['cond_min_subtotal'], StoreContext::current()->currency(), 1, I18n::t('admin.msg.promo.min_subtotal'));
             if ($type === 'buy_x_get_y') {
                 $conditions['buy_product_id'] = self::skuTarget($f['cond_buy_sku'], false, I18n::t('admin.msg.promo.label_bought_product'))['product_id'];

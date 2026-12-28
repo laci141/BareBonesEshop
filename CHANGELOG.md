@@ -730,6 +730,11 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
 
 ### Changes
 
+- **Coupon limited to products (operator request).** Admin → Promotions: a promotion with a coupon code takes product
+  SKUs. The coupon then discounts only those products, at most their price after automatic promotions, and is refused
+  ("does not apply to the products in your cart", `coupon_other_products`) without one of them; the minimum order still
+  counts the whole cart. The discount stays on their lines in the order's VAT snapshot, so an invoice or a return of
+  another product carries none of it. A cart promotion without a code still takes no product condition.
 - **License keys of sold software (operator request).** Admin → Digital files → License keys sets how the licenses of a
   SKU are made: signed for the buyer (a profile of `license_profiles` in config.php) or taken from a stock of ready-made
   keys; a bundle can have several sources. A paid order gets one license per bought unit and source, mailed with the

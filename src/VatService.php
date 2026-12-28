@@ -659,7 +659,8 @@ class VatService implements TaxProvider
         return ['gross' => $gross, 'net' => $net, 'vat' => $gross - $net];
     }
 
-    private static function allocateDiscount(array $products, int $subtotal, int $discount): array
+    /** Largest-remainder split of $discount over the lines (gross_before_discount, summing to $subtotal), by position. */
+    public static function allocateDiscount(array $products, int $subtotal, int $discount): array
     {
         $allocations = array_fill(0, count($products), 0);
         if ($discount === 0 || $subtotal === 0) return $allocations;

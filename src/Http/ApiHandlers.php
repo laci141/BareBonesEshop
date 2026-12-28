@@ -172,14 +172,15 @@ function apiValidateCoupon(): array {
     if ($items) $subtotal = (int)array_sum(array_column($items, 'total'));
     $promotionDiscount = 0;
     $cartCurrency = $items ? strtolower((string)($items[0]['currency'] ?? 'eur')) : null;
-    foreach (Pricing::autoCartRules($subtotal, $items, !empty($_SESSION['customer_id']) ? (int)$_SESSION['customer_id'] : null, $cartCurrency) as $rule) {
+    $autoRules = Pricing::autoCartRules($subtotal, $items, !empty($_SESSION['customer_id']) ? (int)$_SESSION['customer_id'] : null, $cartCurrency);
+    foreach ($autoRules as $rule) {
         $promotionDiscount += max(0, (int)($rule['discount'] ?? 0));
     }
-    $result = CheckoutService::couponFor($code, $subtotal, $promotionDiscount, $email, $cartCurrency ?? StoreContext::current()->currency());
+    $result = CheckoutService::couponFor($code, $subtotal, $promotionDiscount, $email, $cartCurrency ?? StoreContext::current()->currency(), $items, $autoRules);
     if (!Pricing::couponApplies($result)) {
-        // Unknown, expired, not yet valid and already used codes look the same; the minimum order is only
-        // checked for an otherwise valid code.
-        return ['valid' => false, 'error' => ($result['error'] ?? '') === 'Minimum order not met' ? 'Minimum order not met' : 'Invalid coupon'];
+        // Unknown, expired, not yet valid and already used codes look the same; the minimum order and the products a
+        // coupon is limited to are only checked for an otherwise valid code.
+        return ['valid' => false, 'error' => in_array($result['error'] ?? '', ['Minimum order not met', 'Not for these products'], true) ? $result['error'] : 'Invalid coupon'];
     }
     $combined = Pricing::combineDiscounts((int)$result['discount'], (string)($result['stacking'] ?? 'stack'), $promotionDiscount);
     if ((int)$result['discount'] > 0 && $combined['coupon'] === 0) {
@@ -830,9 +831,11 @@ function checkoutExecute(array $input, ?array $runtimeConfig = null): array {
     $couponDiscount = 0;
     $couponStacking = 'stack';
     $couponFreeShipping = false;
+    $couponLines = null; // the whole discount by line, for a coupon limited to products
     if ($couponCode) {
-        $couponResult = CheckoutService::couponFor($couponCode, $cart['subtotal'], $promotionDiscount, $email, $cartCurrency);
+        $couponResult = CheckoutService::couponFor($couponCode, $cart['subtotal'], $promotionDiscount, $email, $cartCurrency, $cart['items'], $autoRules);
         if (Pricing::couponApplies($couponResult)) {
+            $couponLines = $couponResult['line_discounts'] ?? null;
             $couponDiscount = (int)$couponResult['discount'];
             $couponStacking = (string)($couponResult['stacking'] ?? 'stack');
             $couponFreeShipping = !empty($couponResult['free_shipping']);
@@ -918,7 +921,7 @@ function checkoutExecute(array $input, ?array $runtimeConfig = null): array {
     if (Adapters::integration() !== null) $providerCodes['erp'] = Adapters::defaultProviderCode('erp');
     $snapshotAmounts = [
         'discount' => $totalDiscount,
-        'line_discounts' => $promotionDiscount > 0 && class_exists('Promotions') ? Promotions::lineDiscounts($autoRules, $availableItems) : [],
+        'line_discounts' => $couponLines ?? ($promotionDiscount > 0 && class_exists('Promotions') ? Promotions::lineDiscounts($autoRules, $availableItems) : []),
         'shipping' => $shippingCost,
         'payment_fee' => $paymentFee,
         'currency' => $currency,
@@ -939,13 +942,13 @@ function checkoutExecute(array $input, ?array $runtimeConfig = null): array {
         $autoRules = Pricing::autoCartRules($repricedSubtotal, $availableItems, $loggedInCustomerId, $cartCurrency);
         $promotionDiscount = array_sum(array_map(static fn(array $rule): int => max(0, (int)($rule['discount'] ?? 0)), $autoRules));
         if ($couponDiscount > 0) {
-            $couponResult = CheckoutService::couponFor($couponCode, $repricedSubtotal, $promotionDiscount, $email, $cartCurrency);
-            $couponDiscount = Pricing::couponApplies($couponResult) ? (int)$couponResult['discount'] : $couponDiscount;
+            $couponResult = CheckoutService::couponFor($couponCode, $repricedSubtotal, $promotionDiscount, $email, $cartCurrency, $availableItems, $autoRules);
+            if (Pricing::couponApplies($couponResult)) [$couponDiscount, $couponLines] = [(int)$couponResult['discount'], $couponResult['line_discounts'] ?? null];
         }
         $promotionDiscount = Pricing::combineDiscounts($couponDiscount, $couponStacking, $promotionDiscount)['promotion'];
         $totalDiscount = min($repricedSubtotal, $couponDiscount + $promotionDiscount);
         $snapshotAmounts['discount'] = $totalDiscount;
-        $snapshotAmounts['line_discounts'] = $promotionDiscount > 0 && class_exists('Promotions') ? Promotions::lineDiscounts($autoRules, $availableItems) : [];
+        $snapshotAmounts['line_discounts'] = $couponLines ?? ($promotionDiscount > 0 && class_exists('Promotions') ? Promotions::lineDiscounts($autoRules, $availableItems) : []);
     }
     [$vatContext, $vatScenario] = [$vat['context'], $vat['scenario']];
     $financialSnapshot = $taxProvider::buildSnapshot($availableItems, $vatContext, $snapshotAmounts);

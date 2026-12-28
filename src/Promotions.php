@@ -178,6 +178,21 @@ class Promotions {
     }
 
     /**
+     * The whole discount $discount of the automatic cart actions by line position: lineDiscounts() on their lines, the
+     * rest in proportion to what remains of every line, as VatService::buildSnapshot() spreads it.
+     * @return array<int,int>
+     */
+    public static function spreadDiscount(array $actions, array $items, int $discount): array {
+        $lines = self::lineDiscounts($actions, $items) + array_fill(0, count($items), 0);
+        ksort($lines);
+        $left = array_map(static fn(array $item, int $taken): array => ['gross_before_discount' => max(0, (int)($item['total'] ?? 0) - $taken)], array_values($items), $lines);
+        $leftTotal = (int)array_sum(array_column($left, 'gross_before_discount'));
+        $rest = min($leftTotal, max(0, $discount - (int)array_sum($lines)));
+        foreach (VatService::allocateDiscount($left, $leftTotal, $rest) as $position => $share) $lines[$position] += $share;
+        return $lines;
+    }
+
+    /**
      * Cart promotion of this store redeemed with the coupon code (case-insensitive). Coupon promotions never apply
      * automatically (cartActions skips them); Pricing::applyCoupon prices them. $activeOnly=false finds the row even
      * after it was deactivated, so an order priced before still honours its usage limits.
@@ -202,9 +217,22 @@ class Promotions {
         return ['max_uses' => max(0, (int)($conditions['max_uses'] ?? 0)), 'per_customer' => max(0, (int)($conditions['per_customer'] ?? 0))];
     }
 
-    /** Discount of a coupon promotion for the cart subtotal, in the Pricing::applyCoupon result shape. */
-    public static function couponDiscount(array $rule, int $subtotal, ?int $customerId = null): array {
+    /**
+     * Discount of a coupon promotion for the cart subtotal, in the Pricing::applyCoupon result shape. A coupon limited to
+     * products (conditions.product_ids) needs one of them among $items and is priced on their lines only; the result then
+     * names them (product_ids) and their amount (eligible). The minimum order stays the whole cart's.
+     */
+    public static function couponDiscount(array $rule, int $subtotal, ?int $customerId = null, array $items = []): array {
         $conditions = self::jsonObject($rule['conditions'] ?? '{}');
+        $productIds = array_map('intval', (array)($conditions['product_ids'] ?? []));
+        $limited = [];
+        $base = max(0, $subtotal);
+        if ($productIds !== []) {
+            $lines = array_filter($items, static fn(array $item): bool => ($item['available'] ?? true) && in_array((int)($item['product_id'] ?? 0), $productIds, true));
+            if ($lines === []) return ['discount' => 0, 'name' => null, 'error' => 'Not for these products'];
+            $base = min($base, max(0, (int)array_sum(array_column($lines, 'total'))));
+            $limited = ['product_ids' => $productIds, 'eligible' => $base];
+        }
         if (isset($conditions['min_subtotal']) && $subtotal < (int)$conditions['min_subtotal']) {
             return ['discount' => 0, 'name' => null, 'error' => 'Minimum order not met'];
         }
@@ -214,14 +242,14 @@ class Promotions {
         }
         $actions = self::jsonObject($rule['actions'] ?? '{}');
         // A free-shipping coupon discounts no goods: it waives the carriage (Pricing::couponApplies).
-        if (($actions['type'] ?? '') === 'free_shipping') return ['discount' => 0, 'name' => (string)$rule['name'], 'error' => null, 'free_shipping' => true];
-        $discount = min(max(0, $subtotal), match ((string)($actions['type'] ?? '')) {
+        if (($actions['type'] ?? '') === 'free_shipping') return ['discount' => 0, 'name' => (string)$rule['name'], 'error' => null, 'free_shipping' => true] + $limited;
+        $discount = min($base, match ((string)($actions['type'] ?? '')) {
             'discount_fixed' => max(0, (int)($actions['amount'] ?? 0)),
-            'discount_percent' => self::percent(max(0, $subtotal), (int)($actions['bps'] ?? 0)),
+            'discount_percent' => self::percent($base, (int)($actions['bps'] ?? 0)),
             default => 0,
         });
         return $discount > 0
-            ? ['discount' => $discount, 'name' => (string)$rule['name'], 'error' => null]
+            ? ['discount' => $discount, 'name' => (string)$rule['name'], 'error' => null] + $limited
             : ['discount' => 0, 'name' => null, 'error' => 'Invalid coupon'];
     }
 

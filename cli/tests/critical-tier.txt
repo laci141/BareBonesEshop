@@ -16,6 +16,7 @@ AuditCheckoutPickupRegression.php
 AuditPacketaIntegrationRegression.php   # Packeta: pick-up point checked in checkout (feed or widget), labels, COD, CSP, settings permissions
 AuditRound68PacketaRegression.php       # R68: home-delivery address limits at checkout, COD at widget points, label after a GDPR erasure
 AuditCouponRaceRegression.php
+CouponProductsRegression.php   # a coupon limited to products discounts only their lines, in the order and its VAT snapshot
 AuditCrFollowupCheckoutRegression.php
 CheckoutPaymentRedirectRegression.php
 SaveForLaterRegression.php
