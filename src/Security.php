@@ -107,11 +107,11 @@ class Security {
     }
 
     /**
-     * Permissions-Policy value. $allowed: the `permissions` of a CMS page template in layouts.json; only `microphone` is known.
+     * Permissions-Policy value. $features: the `permissions` of a CMS page template in layouts.json; only `microphone` is known.
      * R68 (review round 27, low): geolocation only for Packeta's widget frame while the widget is on (its "find my location").
      */
-    public static function permissionsPolicy(array $allowed = []): string {
-        return 'camera=(), microphone=' . (in_array('microphone', $allowed, true) ? '(self)' : '()') . ', geolocation=' . PacketaSettings::geolocationPolicy();
+    public static function permissionsPolicy(array $features = []): string {
+        return 'camera=(), microphone=' . (in_array('microphone', $features, true) ? '(self)' : '()') . ', geolocation=' . PacketaSettings::geolocationPolicy();
     }
 
     /** Absolute CSP report endpoint; null without a valid configured app_url. */
