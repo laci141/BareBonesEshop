@@ -114,6 +114,29 @@ class Security {
         return 'camera=(), microphone=' . (in_array('microphone', $features, true) ? '(self)' : '()') . ', geolocation=' . PacketaSettings::geolocationPolicy();
     }
 
+    /**
+     * Optional cookieless analytics (e.g. Umami), config:
+     *   'cookieless_analytics' => ['script_url' => 'https://stats.example/script.js', 'website_id' => '…']
+     * It sets no cookies, so it is loaded without consent; null when unset or invalid.
+     */
+    public static function cookielessAnalytics(?array $cfg = null): ?array {
+        if ($cfg === null && !is_file(dirname(__DIR__) . '/config.php')) return null;
+        $c = (array)(($cfg ?? self::cfg())['cookieless_analytics'] ?? []);
+        $src = trim((string)($c['script_url'] ?? ''));
+        $id = trim((string)($c['website_id'] ?? ''));
+        $parts = parse_url($src);
+        if (!filter_var($src, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? '') !== 'https' || empty($parts['host'])
+            || !preg_match('/^[A-Za-z0-9-]{1,64}$/D', $id)) return null;
+        return ['origin' => 'https://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : ''), 'src' => $src, 'website_id' => $id];
+    }
+
+    /** Its script tag; '' on a page opened by a bearer link: the script reports the page address, token included. */
+    public static function cookielessAnalyticsTag(?array $cfg = null): string {
+        if (array_intersect_key($_GET, self::bearerQueryKeys()) !== []) return '';
+        $a = self::cookielessAnalytics($cfg);
+        return $a ? '<script defer src="' . esc($a['src']) . '" data-website-id="' . esc($a['website_id']) . '"></script>' : '';
+    }
+
     /** Absolute CSP report endpoint; null without a valid configured app_url. */
     public static function cspReportUrl(): ?string {
         if (!is_file(dirname(__DIR__) . '/config.php')) return null;
@@ -128,12 +151,14 @@ class Security {
         $nonce = self::cspNonce();
         // The Packeta pick-up point widget (its library, frame and calls) only while it is enabled (PacketaSettings).
         $packeta = array_map(static fn(array $hosts): string => $hosts === [] ? '' : ' ' . implode(' ', $hosts), PacketaSettings::cspSources());
+        $analytics = self::cookielessAnalytics();
+        $analyticsOrigin = $analytics ? ' ' . $analytics['origin'] : '';
         return "default-src 'self'; "
-            . "script-src 'self' 'nonce-$nonce' https://js.stripe.com{$packeta['script']}; "
+            . "script-src 'self' 'nonce-$nonce' https://js.stripe.com{$packeta['script']}{$analyticsOrigin}; "
             . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             . "font-src 'self' https://fonts.gstatic.com; "
             . "img-src 'self' data: https:; "
-            . "connect-src 'self' https://api.stripe.com{$packeta['connect']}; "
+            . "connect-src 'self' https://api.stripe.com{$packeta['connect']}{$analyticsOrigin}; "
             . "frame-src https://js.stripe.com{$packeta['frame']}; "
             . "object-src 'none'; "
             . "base-uri 'self'; "

@@ -164,7 +164,7 @@ final class StagingClone
 
     /** Outbound settings reset to config.example.php (as the test suite's config, but the extensions stay: they are the shop). */
     private const RESET = ['outbound_webhooks', 'providers', 'integrations', 'merchant_notifications', 'incident_alerts', 'drift_guard',
-        'stock_alerts', 'cart_reminder', 'shipping_webhook_secrets', 'allow_mock_webhook', 'mock_webhook_secret', 'license_profiles', 'license_signer'];
+        'stock_alerts', 'cart_reminder', 'shipping_webhook_secrets', 'allow_mock_webhook', 'mock_webhook_secret', 'license_profiles', 'license_signer', 'cookieless_analytics'];
 
     /**
      * R69 (review round 28, low): runs $fn with the texts a merchant reads in Admin → Alerts & integrations (refusals,

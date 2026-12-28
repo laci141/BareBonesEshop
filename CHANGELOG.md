@@ -730,6 +730,10 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
 
 ### Changes
 
+- **Visitor statistics without cookies (operator request).** `cookieless_analytics` in config.php (`script_url`,
+  `website_id`) puts the script of e.g. Umami on every storefront page and its origin into the Content-Security-Policy
+  (`script-src`, `connect-src`). Off by default and when incomplete or not https. Pages opened by a secret link carry no
+  script, because it reports the page address with the token; a staging copy does not count into live's statistics.
 - **Coupon limited to products (operator request).** Admin → Promotions: a promotion with a coupon code takes product
   SKUs. The coupon then discounts only those products, at most their price after automatic promotions, and is refused
   ("does not apply to the products in your cart", `coupon_other_products`) without one of them; the minimum order still

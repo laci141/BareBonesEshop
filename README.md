@@ -514,6 +514,12 @@ product pages, never guessed.
 Analytics integrations subscribe to the first-party `barebones:consent-ready` event,
 which is not emitted until analytics or marketing opt-in exists.
 
+Analytics that set no cookies (e.g. Umami) need no such event: set `cookieless_analytics` in `config.php` to the https
+address of the script and the ID of the website in it. The script is then on every storefront page, and the
+Content-Security-Policy allows its origin for scripts and calls. An incomplete or invalid setting is off. Pages opened by
+a secret link (password reset, download, order confirmation) are not measured: the script would report their address,
+token included. Name the measurement in your privacy policy.
+
 Spanish (`es`) is included and every locale has exact key parity. Run the same gates
 as CI before deployment:
 

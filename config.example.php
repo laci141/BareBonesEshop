@@ -108,6 +108,10 @@ return [
         'locale'      => '',   // e-mail language; empty = stores.json default_locale
     ],
 
+    // Visitor statistics without cookies (e.g. Umami), loaded without a consent banner. https script address and the ID of
+    // the website in it; empty = off. Pages opened by a secret link (token in the address) are not measured.
+    'cookieless_analytics' => ['script_url' => '', 'website_id' => ''],
+
     // Security
     // Reverse proxies / load balancers (REMOTE_ADDR values, or CIDR ranges such as a CDN's '173.245.48.0/20'): their
     // X-Forwarded-For gives the client IP and their X-Forwarded-Proto: https marks the request as https (HSTS, secure
