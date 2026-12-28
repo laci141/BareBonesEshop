@@ -256,7 +256,7 @@ class Template {
             'seo_head' => '',
             'body_html' => '',
             'body_end' => '',
-            'marketing_hooks' => MarketingConsent::hooks($_COOKIE, Security::cspNonce()),
+            'marketing_hooks' => MarketingConsent::hooks($_COOKIE, Security::cspNonce()) . Security::cookielessAnalyticsTag(),
         ];
         return self::render('global/document', array_replace($defaults, $data));
     }
