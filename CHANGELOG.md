@@ -735,6 +735,12 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
   ("does not apply to the products in your cart", `coupon_other_products`) without one of them; the minimum order still
   counts the whole cart. The discount stays on their lines in the order's VAT snapshot, so an invoice or a return of
   another product carries none of it. A cart promotion without a code still takes no product condition.
+- **Files and licenses on the page after checkout (operator request).** Once a paid order's downloads and licenses are
+  mailed, the order-done page shows them too: download buttons and the license texts to copy. Before that it says that
+  they wait for the payment or are being prepared, with a button to refresh. Only the browser that placed the order sees
+  them; the same address elsewhere, or a browser that only paid through a payment link, gets neither. A download from
+  this page counts towards the limit and leaves the e-mailed link working. A theme with its own `order-done.html` adds
+  `{{#if delivery}}{{> storefront/order-delivery}}{{/if}}` (docs/THEMES.md).
 - **License keys of sold software (operator request).** Admin → Digital files → License keys sets how the licenses of a
   SKU are made: signed for the buyer (a profile of `license_profiles` in config.php) or taken from a stock of ready-made
   keys; a bundle can have several sources. A paid order gets one license per bought unit and source, mailed with the

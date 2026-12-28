@@ -176,7 +176,7 @@ try {
         'R14 low: the summary after paying through a link shows the order without the name and delivery address');
     $r14pPages = (string)file_get_contents(dirname(TEST_CLI_DIR) . '/src/Entrypoints/Storefront/CheckoutPages.php');
     $r14pLink = (string)file_get_contents(dirname(TEST_CLI_DIR) . '/src/PaymentLink.php');
-    assert_true(str_contains($r14pPages, 'orderDoneSummary($order, CheckoutSession::confirmsPlacedOrder(') && str_contains($r14pLink, 'createConfirmation($orderId, CheckoutSession::browserSessionId(), false)'),
+    assert_true(str_contains($r14pPages, '$placed = CheckoutSession::confirmsPlacedOrder(') && str_contains($r14pPages, 'orderDoneSummary($order, $placed)') && str_contains($r14pLink, 'createConfirmation($orderId, CheckoutSession::browserSessionId(), false)'),
         'R14 low: the payment link issues a payer confirmation and the order page shows the address only for the placing browser');
 } catch (Throwable $e) {
     $r14pFail('order summary address', $e);

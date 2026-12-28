@@ -148,7 +148,7 @@ function renderCheckout(): string {
         'invoice_over_limit' => $invoiceOverLimit, 'submitting_label' => $t('checkout_submitting'), 'redirecting_label' => $t('checkout_redirecting'),
         'payment_unavailable' => $paymentMethods ? '' : CheckoutService::paymentUnavailableMessage($goods, $subtotal - $discount, $country, (string)$cartData['currency'], $selectedShipping, $customerId ?: null), 'notes_label' => $t('notes'), 'notes_placeholder' => $t('notes_placeholder'),
         'submit_label' => $t('submit_order'), 'your_order_label' => $t('your_order'),
-        'items' => array_map(static fn(array $item): array => ['name' => (string)$item['name'] . (($item['variant_name'] ?? '') !== '' ? ' (' . $item['variant_name'] . ')' : ''), 'quantity' => (int)$item['qty'], 'total' => $price((int)$item['total'])], CheckoutService::availableItems($cart)), // R73 (medium 8): what is ordered (was: a sold-out line at 0 Kč)
+        'items' => array_map(static fn(array $item): array => ['name' => (string)$item['name'] . (($item['variant_name'] ?? '') !== '' ? ' (' . $item['variant_name'] . ')' : ''), 'sku' => (string)$item['sku'], 'quantity' => (int)$item['qty'], 'total' => $price((int)$item['total'])], CheckoutService::availableItems($cart)), // R73 (medium 8): what is ordered (was: a sold-out line at 0 Kč)
         'subtotal_cents' => $subtotal, 'vat_scenario' => (string)$shownVat['scenario']['scenario'], 'billing_reprices' => CheckoutService::hasDownload($goods), 'subtotal_label' => $t('subtotal'), 'subtotal' => $price($subtotal),
         'shipping' => !$shippingRates && !$quote['digital'] ? '—' : ($shipping === 0 ? $freeLabel : $price($shipping)), 'payment_fee' => $paymentFee === 0 ? $freeFeeLabel : $price($paymentFee),
         'discount_cents' => $discount, 'discount_label' => $t('discount'), 'discount' => $discount > 0 ? $price(-$discount) : '',
@@ -252,11 +252,13 @@ function renderOrderDone(string $orderNum): string {
     // R10 UX3: a payable order gets a fresh payment link (the shopper confirms on ?page=pay) instead of "write to us".
     $retry = $paymentFailed && PaymentLink::payable($order);
     if ($retry) $payUrl = PaymentLink::issue($order);
+    $placed = CheckoutSession::confirmsPlacedOrder((int)$order['id'], $confirmationToken, CheckoutSession::browserSessionId());
     return Template::render('storefront/order-done', [
         'title' => $t('order_sent'), 'order_number_label' => $t('order_num'), 'order_number' => (string)$order['order_number'],
         'payment' => $payment, 'pay_url' => $payUrl, 'pay_label' => $t('checkout_pay_now'),
         'payment_error' => $paymentFailed ? str_replace('{order}', (string)$order['order_number'], $t($retry ? 'order_done.payment_retry' : 'order_done.payment_failed')) : '',
-        'bank_transfer_html' => BankTransferInstructions::html($order), 'summary' => AccountViewModel::orderDoneSummary($order, CheckoutSession::confirmsPlacedOrder((int)$order['id'], $confirmationToken, CheckoutSession::browserSessionId())),
+        'bank_transfer_html' => BankTransferInstructions::html($order), 'summary' => AccountViewModel::orderDoneSummary($order, $placed),
+        'delivery' => $placed ? AccountViewModel::orderDoneDelivery($order, $confirmationToken, $status) : null,
         'email_message' => $paymentFailed ? '' : $t('order_email'), 'home_url' => Template::storeUrl('/'), 'continue_label' => $t('continue_shopping'),
         'account_offer' => guestAccountOfferView($order, $accountOutcome),
     ]);

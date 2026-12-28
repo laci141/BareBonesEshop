@@ -14,13 +14,16 @@ if (!Security::rateLimit('digital_download', 30)) {
     exit('Too Many Requests');
 }
 
-$token = strtolower(trim((string)($_GET['token'] ?? '')));
-if (!preg_match('/^[0-9a-f]{64}$/', $token)) {
-    http_response_code(404);
-    exit('Not Found');
+if (isset($_GET['entitlement'])) {
+    // From the page after checkout: only the browser that placed the order. The session is closed before the file is sent,
+    // so a long download does not block the shop's other pages in that browser.
+    Security::sessionStart();
+    $browser = CheckoutSession::browserSessionId();
+    session_write_close();
+    $entitlement = DigitalDelivery::resolveForPlacedOrder(Security::int($_GET['entitlement']), Security::str($_GET['confirmation_token'] ?? ''), $browser);
+} else {
+    $entitlement = DigitalDelivery::resolve(strtolower(trim(Security::str($_GET['token'] ?? ''))));
 }
-
-$entitlement = DigitalDelivery::resolve($token);
 $path = $entitlement ? DigitalDelivery::resolvedPath($entitlement) : null;
 if (!$entitlement || !$path) {
     http_response_code(404);

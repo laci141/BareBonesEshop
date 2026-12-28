@@ -292,7 +292,7 @@ class DigitalDelivery {
     public static function forOrder(int $orderId): array {
         $stmt = Db::get()->prepare("SELECT de.id, de.order_item_id, de.status, de.download_count,
                 de.download_limit, de.expires_at, de.delivered_at, de.revoked_at,
-                de.revoked_reason, da.sku, da.asset_key, da.label, da.download_name,
+                de.revoked_reason, da.sku, da.asset_key, da.label, da.download_name, da.active AS asset_active,
                 o.status AS order_status, o.payment_status
             FROM digital_entitlements de
             JOIN digital_assets da ON da.id = de.asset_id
@@ -311,17 +311,18 @@ class DigitalDelivery {
     public static function forCustomer(int $customerId): array {
         $stmt = Db::get()->prepare("SELECT de.id, de.order_item_id, de.download_count, de.download_limit, de.expires_at,
                 da.label, da.download_name, da.asset_key, da.active AS asset_active,
-                o.id AS order_id, o.order_number, o.status AS order_status, o.payment_status
+                o.id AS order_id, o.order_number, o.status AS order_status, o.payment_status, oi.sku
             FROM digital_entitlements de
             JOIN digital_assets da ON da.id = de.asset_id
             JOIN orders o ON o.id = de.order_id
+            LEFT JOIN order_items oi ON oi.id = de.order_item_id
             WHERE o.customer_id = :customer AND o.store_id = :store AND de.status = 'active' AND de.delivered_at IS NOT NULL
             ORDER BY de.id DESC LIMIT 200");
         $stmt->execute([':customer' => $customerId, ':store' => StoreContext::current()->id()]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** Whether a forCustomer() row may start a new download (the same rules as resolve() and consume()). */
+    /** Whether a forCustomer() or forOrder() row may start a new download (the same rules as resolve() and consume()). */
     public static function downloadable(array $row, ?int $now = null): bool {
         return (int)$row['asset_active'] === 1 && self::orderCoversDownload($row)
             && ($row['expires_at'] === null || (int)$row['expires_at'] >= ($now ?? time()))
@@ -346,14 +347,26 @@ class DigitalDelivery {
     }
 
     public static function resolve(string $rawToken): ?array {
-        if (!preg_match('/^[0-9a-f]{64}$/', $rawToken)) return null;
+        return preg_match('/^[0-9a-f]{64}$/', $rawToken) ? self::resolveWhere('de.token_hash = ?', hash('sha256', $rawToken)) : null;
+    }
+
+    /**
+     * An entitlement downloaded from the page after checkout: by its id, only in the browser that placed the order
+     * ($confirmationToken of that page). The e-mailed link stays valid, unlike after reissueForCustomer().
+     */
+    public static function resolveForPlacedOrder(int $entitlementId, string $confirmationToken, string $browserSessionId): ?array {
+        $row = self::resolveWhere('de.delivered_at IS NOT NULL AND de.id = ?', $entitlementId);
+        return $row && CheckoutSession::confirmsPlacedOrder((int)$row['order_id'], $confirmationToken, $browserSessionId) ? $row : null;
+    }
+
+    private static function resolveWhere(string $condition, int|string $value): ?array {
         $stmt = Db::get()->prepare("SELECT de.*, da.storage_path, da.download_name, da.content_type,
                 da.active AS asset_active, o.status AS order_status, o.payment_status
             FROM digital_entitlements de
             JOIN digital_assets da ON da.id = de.asset_id
             JOIN orders o ON o.id = de.order_id
-            WHERE de.token_hash = :token_hash LIMIT 1");
-        $stmt->execute([':token_hash' => hash('sha256', $rawToken)]);
+            WHERE {$condition} LIMIT 1");
+        $stmt->execute([$value]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$row || $row['status'] !== 'active' || !(int)$row['asset_active'] || !self::orderCoversDownload($row)) return null;
         if ($row['expires_at'] !== null && time() > (int)$row['expires_at']) return null;
