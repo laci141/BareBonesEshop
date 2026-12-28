@@ -219,8 +219,15 @@ final class WorkerJobs
             JobQueue::pushDelayed('digital_fulfill', ['order_id' => $orderId, 'held' => true], $holdUntil - time(), 2);
             return;
         }
-        // A held or license-waiting order the consumer withdrew from, or that was refunded meanwhile, is not supplied after all.
-        if ((!empty($payload['held']) || !empty($payload['_license_waits'])) && (!$order || ($order['payment_status'] ?? '') !== 'paid' || DigitalDelivery::withdrawn($orderId))) return;
+        // A held or waiting order the consumer withdrew from, or that was refunded meanwhile, is not supplied after all.
+        $waited = !empty($payload['held']) || !empty($payload['_license_waits']) || !empty($payload['_refund_waits']);
+        if ($waited && (!$order || DigitalDelivery::supply($order) === 'no' || DigitalDelivery::withdrawn($orderId))) return;
+        // A refund of the payment is in flight: supplied if it is declined or leaves the order paid in part.
+        if ($order && DigitalDelivery::supply($order) === 'wait') {
+            $waits = (int)($payload['_refund_waits'] ?? 0);
+            JobQueue::pushDelayed('digital_fulfill', ['_refund_waits' => $waits + 1] + $payload, self::refundRequeueDelay(min($waits, 4)), 2);
+            return;
+        }
 
         // One fulfilment per order at a time: a concurrent job would rotate (revoke) the links this one mails.
         $claim = DigitalDelivery::claimFulfilment($orderId);
@@ -247,8 +254,8 @@ final class WorkerJobs
 
     /**
      * A paid order whose license cannot be issued yet (LicenseUnavailable) waits: tried again after 5 min … 1 h for as long
-     * as it stays paid, and at once when keys are added (LicenseKeys::addKeys). One waiting job per order; the merchant is
-     * alerted once a day.
+     * as it pays for it (DigitalDelivery::supply()), and at once when keys are added (LicenseKeys::addKeys). One waiting
+     * job per order; the merchant is alerted once a day.
      */
     private static function waitForLicense(array $payload, array $order, LicenseUnavailable $e): void {
         $orderId = (int)$order['id'];
@@ -278,14 +285,22 @@ final class WorkerJobs
      * before the mail, so its lease covers the delivery. A failed mail revokes the links and throws (the job retries; the
      * next grant() keeps the downloads already counted, R54). R27: true when the links were only written to the log for a
      * misconfigured mail provider: they reached nobody and are revoked (they stand in the log), and the caller tries again
-     * with new ones (was: marked delivered, never sent). License keys go in the same mail; they are issued first, so a
-     * missing key (LicenseUnavailable) stops the job before any link is rotated, and a repeated try mails the same licenses.
+     * with new ones (was: marked delivered, never sent). License keys go in the same mail; they are issued first. A line
+     * whose license is missing keeps its download back and the others are mailed; LicenseUnavailable is thrown after that,
+     * so the job waits for the rest. A repeated try mails the same licenses.
      */
     public static function fulfilDigitalOrder(int $orderId, ?string &$claim = null): bool {
-        $licenses = LicenseKeys::orderHasLicenses($orderId)
-            ? array_values(array_filter(LicenseKeys::issueForOrder($orderId), static fn(array $license): bool => $license['delivered_at'] === null)) : [];
-        $links = DigitalDelivery::grant($orderId);
-        if (!$links && !$licenses) return false;
+        [$licenses, $incomplete, $missing] = [[], [], null];
+        if (LicenseKeys::orderHasLicenses($orderId)) {
+            try {
+                LicenseKeys::issueForOrder($orderId);
+            } catch (LicenseUnavailable $missing) {
+                $incomplete = LicenseKeys::incompleteItems($orderId);
+            }
+            $licenses = LicenseKeys::toDeliver($orderId);
+        }
+        $links = DigitalDelivery::grant($orderId, $incomplete);
+        if (!$links && !$licenses) return $missing ? throw $missing : false;
         $order = Orders::byId($orderId);
         if (!$order) throw new RuntimeException("Order #{$orderId} not found");
 
@@ -317,11 +332,11 @@ final class WorkerJobs
         }
         if ($fellBack) {
             DigitalDelivery::revokeIssued($ids, 'delivery_email_logged');
-            return true;
+            return $missing ? throw $missing : true;
         }
         DigitalDelivery::markDelivered($ids);
         LicenseKeys::markDelivered(array_map('intval', array_column($licenses, 'id')));
-        return false;
+        return $missing ? throw $missing : false;
     }
 
     public static function handleDigitalRevoke(array $payload, array $job): void {

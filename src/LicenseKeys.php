@@ -26,29 +26,39 @@ final class LicenseKeys {
     }
 
     /**
-     * Issue every license the paid order is still missing and return all its active ones.
+     * Issue every license the paid order is still missing, except of its credited lines, and return all its active ones.
+     * One that cannot be issued now does not stop the others: LicenseUnavailable is thrown after them (incompleteItems()).
      * @return list<array<string,mixed>>
      */
     public static function issueForOrder(int $orderId): array {
         $order = Orders::byId($orderId);
-        if (!$order || ($order['payment_status'] ?? '') !== 'paid') throw new RuntimeException("Licenses require paid order #{$orderId}");
+        if (!$order || DigitalDelivery::supply($order) !== 'yes') throw new RuntimeException("Licenses require paid order #{$orderId}");
         // A dispute the shop won pays the order again: the licenses it revoked are valid again (as DigitalDelivery's downloads).
         // Before the read: a write while SQLite still has a cursor open fails as locked when another worker wrote meanwhile.
         Db::get()->prepare("UPDATE licenses SET status = 'active', revoked_at = NULL, revoked_reason = NULL, updated_at = " . Db::now() . "
             WHERE order_id = ? AND status = 'revoked' AND revoked_reason = 'disputed'")->execute([$orderId]);
         $stmt = Db::get()->prepare('SELECT oi.id AS order_item_id, oi.quantity, ls.id AS source_id, ls.issuer, ls.profile
             FROM order_items oi JOIN license_sources ls ON ls.sku = oi.sku AND ls.active = 1
-            WHERE oi.order_id = ? ORDER BY oi.id, ls.id');
+            WHERE oi.order_id = ?' . DigitalDelivery::notCreditedLineSql('oi.id') . ' ORDER BY oi.id, ls.id');
         $stmt->execute([$orderId]);
+        [$unavailable, $waiting] = [[], []]; // a line that has to wait takes no key of its other sources
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $line) {
-            for ($unit = 1; $unit <= (int)$line['quantity']; $unit++) {
-                match ((string)$line['issuer']) {
-                    self::ISSUER_SIGNED => self::issueSigned($order, $line, $unit),
-                    self::ISSUER_POOL => Db::retryDeadlocks(static fn() => self::issuePooled($order, $line, $unit)),
-                    default => throw new RuntimeException("Unknown license issuer '{$line['issuer']}'"),
-                };
+            if (isset($unavailable[(int)$line['source_id']])) $waiting[(int)$line['order_item_id']] = true;
+            if (isset($waiting[(int)$line['order_item_id']])) continue;
+            try {
+                for ($unit = 1; $unit <= (int)$line['quantity']; $unit++) {
+                    match ((string)$line['issuer']) {
+                        self::ISSUER_SIGNED => self::issueSigned($order, $line, $unit),
+                        self::ISSUER_POOL => Db::retryDeadlocks(static fn() => self::issuePooled($order, $line, $unit)),
+                        default => throw new RuntimeException("Unknown license issuer '{$line['issuer']}'"),
+                    };
+                }
+            } catch (LicenseUnavailable $e) {
+                $unavailable[(int)$line['source_id']] = $e;
+                $waiting[(int)$line['order_item_id']] = true;
             }
         }
+        if ($unavailable) throw reset($unavailable);
         return array_values(array_filter(self::forOrder($orderId), static fn(array $row): bool => $row['status'] === 'active'));
     }
 
@@ -61,12 +71,28 @@ final class LicenseKeys {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** How many licenses of the order (line × active source × unit) are still to be issued or mailed. */
+    /** @return list<int> order_item ids (credited lines left out) with a license still to be issued */
+    public static function incompleteItems(int $orderId): array {
+        $stmt = Db::get()->prepare("SELECT DISTINCT oi.id FROM order_items oi JOIN license_sources ls ON ls.sku = oi.sku AND ls.active = 1
+            WHERE oi.order_id = ? AND oi.quantity > (SELECT COUNT(*) FROM licenses l WHERE l.order_item_id = oi.id AND l.source_id = ls.id AND l.unit_no <= oi.quantity
+                AND (l.license_text <> '' OR l.delivered_at IS NOT NULL OR l.status <> 'active'))" . DigitalDelivery::notCreditedLineSql('oi.id'));
+        $stmt->execute([$orderId]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** @return list<array<string,mixed>> issued licenses to mail now: of the lines that have all of theirs and are not credited */
+    public static function toDeliver(int $orderId): array {
+        $incomplete = self::incompleteItems($orderId);
+        return array_values(array_filter(self::forOrder($orderId), static fn(array $license): bool => $license['status'] === 'active' && $license['delivered_at'] === null
+            && $license['license_text'] !== '' && !in_array((int)$license['order_item_id'], $incomplete, true) && !DigitalDelivery::lineCredited((int)$license['order_item_id'])));
+    }
+
+    /** How many licenses of the order (line × active source × unit) are still to be issued or mailed; none of a credited line. */
     public static function undelivered(int $orderId): int {
         if (!self::orderHasLicenses($orderId)) return 0;
         $stmt = Db::get()->prepare("SELECT COALESCE(SUM(oi.quantity - (SELECT COUNT(*) FROM licenses l WHERE l.order_item_id = oi.id AND l.source_id = ls.id
                 AND l.unit_no <= oi.quantity AND (l.delivered_at IS NOT NULL OR l.status <> 'active'))), 0)
-            FROM order_items oi JOIN license_sources ls ON ls.sku = oi.sku AND ls.active = 1 WHERE oi.order_id = ?");
+            FROM order_items oi JOIN license_sources ls ON ls.sku = oi.sku AND ls.active = 1 WHERE oi.order_id = ?" . DigitalDelivery::notCreditedLineSql('oi.id'));
         $stmt->execute([$orderId]);
         return (int)$stmt->fetchColumn();
     }

@@ -736,8 +736,11 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
   download links as text and as a `.txt` attachment, and shown in the customer's account (Downloads) and on the order
   in the admin. A repeated payment event or a retried mail never issues a second one. A full refund, dispute or
   cancellation marks the license revoked in the shop only: a program that verifies it offline keeps accepting it. A
-  download is for sale only while each of its licenses can be issued (a free key, a signing profile that is ready); an
-  order already paid by then waits in the queue and is delivered when keys are added or the profile is ready. The
+  download is for sale only while each of its licenses can be issued (a free key, a signing profile that is ready); in an
+  order already paid by then that item waits in the queue and is delivered when keys are added or the profile is ready,
+  the other items at once. An order refunded in part still gets the items it pays for: a line on a credit note gets
+  neither license nor download (a refund by amount names no line, so all of them stay due). While a refund of the payment
+  itself is in flight nothing is sent. Both rules hold for e-books without a license too. The
   signing secrets belong to the signing service `deploy/license-signer` on another server account (`license_signer` in
   config.php; installation in its config.example.php): the shop sends the buyer and gets the finished license, and orders
   wait while the service is down. A profile with its own `secrets_file` signs in the shop instead; keep that file outside
