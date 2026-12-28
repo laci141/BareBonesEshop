@@ -82,5 +82,8 @@ AuditRound68OpsRegression.php   # R68: the worker's daily backup and GDPR retent
 # Storefront and the test runner itself
 AuditStorefrontCoreRegression.php
 AuditSuiteProgressRegression.php
+LicenseKeysRegression.php   # license keys equal the plugins' own tools, none issued twice under concurrency
+LicenseSignerRegression.php   # the signing service signs once per number for the right shop and buyer; the order waits while it is down
+LicenseDeliveryRegression.php   # a paid order's licenses are mailed once, revoked with the order, erased with the customer
 UploadedInvoicesRegression.php   # invoices from the merchant's own accounting system: no shop invoice, PDF uploaded to the order and mailed
 ShippedTrackingPhoneRegression.php   # a parcel shipped from the order status keeps its label's number; physical goods require a phone at checkout 

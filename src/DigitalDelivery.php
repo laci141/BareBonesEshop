@@ -19,6 +19,11 @@ class DigitalDelivery {
         return (bool)$stmt->fetchColumn();
     }
 
+    /** Whether the order has anything the digital_fulfill job delivers: a file or a license key. */
+    public static function orderHasDigital(int $orderId): bool {
+        return self::orderHasAssets($orderId) || LicenseKeys::orderHasLicenses($orderId);
+    }
+
     /**
      * When a consumer's digital content may be supplied, or null for now. Supplying it within the withdrawal period
      * needs the consumer's express consent and acknowledgement of losing the right (Directive 2011/83/EU art. 16(m),
@@ -37,15 +42,27 @@ class DigitalDelivery {
     }
 
     /**
+     * Whether the order's money covers supplying its digital content now: 'yes' (paid, also refunded in part: the credited
+     * lines are left out, notCreditedLineSql()), 'wait' while a requested refund of the payment is in flight (it names no
+     * line, and a license that is verified offline cannot be taken back), else 'no'.
+     */
+    public static function supply(array $order): string {
+        if (in_array((string)($order['status'] ?? ''), ['cancelled', 'refunded'], true)) return 'no';
+        return match ((string)($order['payment_status'] ?? '')) {
+            'paid', 'partially_refunded' => 'yes',
+            'refund_pending' => PaymentService::requestedRefundInFlight($order) > 0 ? 'wait' : 'yes',
+            default => 'no',
+        };
+    }
+
+    /**
      * R65 (review round 25, high 1): whether an admin may deliver the order's downloads by hand ("Deliver e-book"):
-     * a paid order with a downloadable item, not cancelled, refunded or withdrawn from. The delivery itself is the
+     * an order that pays for them (supply()) with a downloadable item, not withdrawn from. The delivery itself is the
      * digital_fulfill job, so a link already delivered is not granted or mailed again.
      */
     public static function manualDeliveryAllowed(array $order): bool {
         $orderId = (int)($order['id'] ?? 0);
-        return $orderId > 0 && (string)($order['payment_status'] ?? '') === 'paid'
-            && !in_array((string)($order['status'] ?? ''), ['cancelled', 'refunded'], true)
-            && self::orderHasAssets($orderId) && !self::withdrawn($orderId);
+        return $orderId > 0 && self::supply($order) === 'yes' && self::orderHasDigital($orderId) && !self::withdrawn($orderId);
     }
 
     /**
@@ -56,7 +73,7 @@ class DigitalDelivery {
      */
     public static function queueManualDelivery(array $order, string $actor): string {
         if (!self::manualDeliveryAllowed($order)) return 'refused';
-        if (self::undelivered((int)$order['id']) === 0) return 'delivered';
+        if (self::undelivered((int)$order['id']) + LicenseKeys::undelivered((int)$order['id']) === 0) return 'delivered';
         if (self::holdUntil($order) !== null) return 'held';
         JobQueue::push('digital_fulfill', ['order_id' => (int)$order['id'], 'manual' => true], 1);
         AuditLog::log('digital_delivery', (int)$order['id'], '', 'queued', 'E-book delivery started by hand by ' . $actor);
@@ -67,7 +84,7 @@ class DigitalDelivery {
     public static function undelivered(int $orderId): int {
         $stmt = Db::get()->prepare("SELECT COUNT(*) FROM order_items oi JOIN digital_assets da ON da.sku = oi.sku AND da.active = 1
             WHERE oi.order_id = :order_id AND NOT EXISTS (SELECT 1 FROM digital_entitlements e WHERE e.order_item_id = oi.id AND e.asset_id = da.id
-                AND e.status = 'active' AND e.delivered_at IS NOT NULL)");
+                AND e.status = 'active' AND e.delivered_at IS NOT NULL)" . self::notCreditedLineSql('oi.id'));
         $stmt->execute([':order_id' => $orderId]);
         return (int)$stmt->fetchColumn();
     }
@@ -84,28 +101,31 @@ class DigitalDelivery {
     }
 
     /**
-     * Create fresh entitlements for all active assets in a paid order.
+     * Create fresh entitlements for all active assets in a paid order, except of its credited lines and of $exceptItems
+     * (order_item ids whose license is not ready: their download comes with it).
      * Existing delivered entitlements are left unchanged. Undelivered tokens are
      * rotated so a retried worker never needs a raw token from the database.
      *
+     * @param list<int> $exceptItems
      * @return array<int,array{id:int,label:string,url:string,expires_at:?int,download_limit:?int}>
      */
-    public static function grant(int $orderId): array {
+    public static function grant(int $orderId, array $exceptItems = []): array {
         $order = Orders::byId($orderId);
-        if (!$order || ($order['payment_status'] ?? '') !== 'paid') {
+        if (!$order || self::supply($order) !== 'yes') {
             throw new RuntimeException("Digital delivery requires paid order #{$orderId}");
         }
 
         $stmt = Db::get()->prepare("SELECT oi.id AS order_item_id, da.*
             FROM order_items oi
             JOIN digital_assets da ON da.sku = oi.sku AND da.active = 1
-            WHERE oi.order_id = :order_id
+            WHERE oi.order_id = :order_id" . self::notCreditedLineSql('oi.id') . "
             ORDER BY oi.id, da.id");
         $stmt->execute([':order_id' => $orderId]);
         $assets = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $links = [];
 
         foreach ($assets as $asset) {
+            if (in_array((int)$asset['order_item_id'], $exceptItems, true)) continue;
             $existing = self::activeForItemAsset((int)$asset['order_item_id'], (int)$asset['id']);
             if ($existing && !empty($existing['delivered_at'])) continue;
             if (!$existing && self::reinstateDisputed((int)$asset['order_item_id'], (int)$asset['id'])) continue;
@@ -349,7 +369,7 @@ class DigitalDelivery {
      * (bank transfer, cash on delivery, refunded by hand) leaves the order 'paid'. consume() and claimResume() check
      * the same payment, order and credit states in SQL (notCreditedLineSql()).
      */
-    private static function orderCoversDownload(array $row): bool {
+    public static function orderCoversDownload(array $row): bool {
         $paymentStatus = (string)($row['payment_status'] ?? '');
         if (!in_array($paymentStatus, ['paid', 'partially_refunded', 'refund_pending'], true)) return false;
         if (in_array($row['order_status'] ?? '', ['cancelled', 'refunded'], true)) return false;
@@ -357,13 +377,13 @@ class DigitalDelivery {
     }
 
     /**
-     * SQL condition: the entitlement's order line is not on a credit note whose refund is pending or done.
+     * SQL condition: the order line $itemExpr (the entitlement's) is not on a credit note whose refund is pending or done.
      * Before the returns/credit-note migrations ran there is nothing credited to check (downloads degrade, not fail).
      */
-    private static function notCreditedLineSql(): string {
+    public static function notCreditedLineSql(string $itemExpr = 'digital_entitlements.order_item_id'): string {
         if (!Db::hasColumn('digital_entitlements', 'order_item_id') || !Db::tableExists('credit_note_items')) return '';
         return " AND NOT EXISTS (SELECT 1 FROM credit_note_items cni JOIN order_refunds r ON r.id = cni.refund_id
-                  WHERE cni.order_item_id = digital_entitlements.order_item_id AND " . Rma::LIVE_REFUND_SQL . ")";
+                  WHERE cni.order_item_id = {$itemExpr} AND " . Rma::LIVE_REFUND_SQL . ")";
     }
 
     /** Free resumes of one counted download (inside its window, never past the bytes it already served). */
@@ -713,7 +733,7 @@ class DigitalDelivery {
     }
 
     /** The order line is on a credit note whose refund is pending or done. */
-    private static function lineCredited(int $orderItemId): bool {
+    public static function lineCredited(int $orderItemId): bool {
         if (!Db::tableExists('credit_note_items')) return false;
         $stmt = Db::get()->prepare("SELECT 1 FROM credit_note_items cni JOIN order_refunds r ON r.id = cni.refund_id
             WHERE cni.order_item_id = :item AND " . Rma::LIVE_REFUND_SQL . " LIMIT 1");

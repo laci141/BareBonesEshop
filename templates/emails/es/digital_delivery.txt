@@ -5,4 +5,10 @@ se ha confirmado el pago de su pedido {{order_number}}.
 
 {{#each download_links}}{{label}}: {{url}} ({{validity}})
 {{/each}}
-Mantenga estos enlaces privados en un lugar seguro.
+{{#if licenses}}Clave de licencia
+Copie el texto completo de la licencia, incluidas la primera y la última línea, y péguelo en el programa. La licencia también está en el archivo .txt adjunto.
+
+{{#each licenses}}{{label}}
+
+{{license_text}}
+{{/each}}{{/if}}Mantenga estos enlaces privados en un lugar seguro.

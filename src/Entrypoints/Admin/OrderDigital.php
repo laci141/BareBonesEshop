@@ -1,5 +1,6 @@
 <?php
 /** Order detail: the e-book downloads (entitlements) and their delivery by hand (R65). */
+require_once __DIR__ . '/Licenses.php';
 
 /** The downloads card of the order detail, with "Deliver e-book" when the payment flow has not delivered it. */
 function renderOrderDigitalDelivery(array $order): void {

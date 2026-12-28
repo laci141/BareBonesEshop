@@ -75,6 +75,7 @@ $r18rFingerprints = [
     '2.3.22' => '2dd10656702f447b6c1dbeea5924b51d4bb5280c3de9c88d014c07d8f767025c', // R68: the Packeta widget refreshes the payment methods after a point is chosen
     '2.3.23' => '5903241b1778058d1a41e9316a503230e0063e4bc8422050ab90a228a692c77d', // R71/R72: pick-up block under address delivery, variant and review form styles
     '2.3.24' => '39840c338888d604103ce7f7e70b131bf2364239cb01f1b0bf0190b3f590be94', // R73: no "free shipping" without a delivery method, invoice credit-limit notice
+    '2.3.25' => '92a61514926629ae004dc716ba6ac8ef3e620a88e2ecd2b7c9c938341df48066', // license keys: the copy button in the account
 ];
 $r18rVersion = (string)($r18rManifest['version'] ?? '');
 assert_equals($r18rFingerprints[$r18rVersion] ?? '(no fingerprint recorded for theme version ' . $r18rVersion . ')', hash_final($r18rHash),

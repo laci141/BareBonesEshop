@@ -394,7 +394,7 @@ function pageOrder(): void {
 
     <?php renderOrderShipments($order); ?>
 
-    <?php renderOrderDigitalDelivery($order); // R65: downloads + "Deliver e-book" (OrderDigital.php) ?>
+    <?php renderOrderDigitalDelivery($order); renderOrderLicenses($order); // R65: downloads + "Deliver e-book" (OrderDigital.php), license keys (Licenses.php) ?>
 
     <?php if ($orderConsents): ?>
     <div class="card">

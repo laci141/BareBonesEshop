@@ -164,7 +164,7 @@ final class StagingClone
 
     /** Outbound settings reset to config.example.php (as the test suite's config, but the extensions stay: they are the shop). */
     private const RESET = ['outbound_webhooks', 'providers', 'integrations', 'merchant_notifications', 'incident_alerts', 'drift_guard',
-        'stock_alerts', 'cart_reminder', 'shipping_webhook_secrets', 'allow_mock_webhook', 'mock_webhook_secret'];
+        'stock_alerts', 'cart_reminder', 'shipping_webhook_secrets', 'allow_mock_webhook', 'mock_webhook_secret', 'license_profiles', 'license_signer'];
 
     /**
      * R69 (review round 28, low): runs $fn with the texts a merchant reads in Admin → Alerts & integrations (refusals,
@@ -569,6 +569,13 @@ final class StagingClone
             } catch (PDOException $e) {
                 $cleared[] = $missing($what, $e);
             }
+        }
+        // Unsold license keys: a staging order would hand out a key live sells later.
+        $what = self::say('detach_license_keys', 'unsold license keys');
+        try {
+            $cleared[] = $what . ' (' . $db->exec('DELETE FROM license_keys WHERE license_id IS NULL') . ')';
+        } catch (PDOException $e) {
+            $cleared[] = $missing($what, $e);
         }
         // Supplier feeds are not fetched from staging (their URLs may carry the supplier's credentials and rate limits).
         $what = self::say('detach_feeds', 'supplier feeds disabled');

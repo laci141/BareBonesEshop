@@ -78,6 +78,8 @@
     "payu_env": {"type": "string", "enum": ["sandbox", "production"]},
     "payu_signature_algorithm": {"type": "string", "enum": ["", "sha256"]},
     "digital_assets_base_dir": {"type": "string", "x-private-path": true},
+    "license_profiles": {"type": "object", "additionalProperties": {"type": "object", "properties": {"domain": {"type": "string", "minLength": 1}, "block": {"type": "string", "minLength": 1}, "secrets_file": {"type": "string", "minLength": 1}, "signer": {"type": "boolean"}}, "additionalProperties": false}},
+    "license_signer": {"type": "object", "properties": {"url": {"oneOf": [{"const": ""}, {"type": "string", "format": "uri", "pattern": "^https://"}]}, "token": {"oneOf": [{"const": ""}, {"type": "string", "minLength": 32}], "x-secret": true}, "first_number": {"type": "integer", "minimum": 1}}, "additionalProperties": false},
     "digital_download_resume_minutes": {"type": "integer", "minimum": 0},
     "rma_return_window_days": {"type": "integer", "minimum": 0, "description": "Days after delivery a customer can request a return (0 = no limit)."},
     "uploads_dir": {"type": "string", "minLength": 1, "description": "Product image uploads (LocalStorage adapter) and the uploads part of file backups; served at uploads_url."},

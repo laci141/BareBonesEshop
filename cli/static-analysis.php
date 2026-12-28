@@ -22,7 +22,7 @@ $phpFiles = [];
 $silentCatchLines = [];
 
 foreach (glob($root . '/*.php') ?: [] as $file) $phpFiles[] = $file;
-foreach (['src', 'adapters', 'cli', 'migrations', 'tests'] as $directory) {
+foreach (['src', 'adapters', 'cli', 'migrations', 'tests', 'deploy'] as $directory) {
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($root . '/' . $directory, FilesystemIterator::SKIP_DOTS)
     );
@@ -268,6 +268,8 @@ $architectureBudgets = [
     /* +7 lines, coupling +1 R66: the orders export needs orders.export and is audited (OrderExport::filters, AuditLog) */ 'src/Entrypoints/Admin/OrderOperations.php' => ['lines' => 98, 'functions' => 5, 'max_function_lines' => 32, 'coupling' => 12],
     // R65: the order's downloads card and "Deliver e-book" by hand (moved out of Orders.php, which is at its budget).
     'src/Entrypoints/Admin/OrderDigital.php' => ['lines' => 52, 'functions' => 2, 'max_function_lines' => 34, 'coupling' => 4],
+    // 2026-12-28 operator: license keys of sold software - sources of a SKU, stock of ready-made keys, the order's licenses (LicenseKeys).
+    'src/Entrypoints/Admin/Licenses.php' => ['lines' => 141, 'functions' => 8, 'max_function_lines' => 37, 'coupling' => 5],
     /* R66: cancelling a payout still owed; R68 (L6): the IBAN's source and confirmation, the admin enters one (+39, +2 functions); R69: the admin e-mails a new link (+21, +1 function) */ 'src/Entrypoints/Admin/RefundPayout.php' => ['lines' => 147, 'functions' => 7, 'max_function_lines' => 42, 'coupling' => 5],
     // R65: a warehouse's stock rows and moving free units to another warehouse (review round 25, medium 9).
     /* +6 lines R66: a stock transfer carries a one-time key (resubmitting moves nothing again) */ 'src/Entrypoints/Admin/WarehouseStock.php' => ['lines' => 87, 'functions' => 2, 'max_function_lines' => 50, 'coupling' => 5],

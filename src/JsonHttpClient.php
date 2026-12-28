@@ -108,7 +108,7 @@ class JsonHttpClient
         if (!is_array($decoded)) throw new RuntimeException('Integration returned invalid JSON');
         if ($status < 200 || $status >= 300) {
             $code = preg_replace('/[^a-zA-Z0-9_.-]/', '', (string)($decoded['error']['code'] ?? $decoded['code'] ?? 'remote_error'));
-            throw new RuntimeException("Integration returned HTTP {$status} ({$code})");
+            throw new RuntimeException("Integration returned HTTP {$status} ({$code})", $status);
         }
         return $decoded;
     }

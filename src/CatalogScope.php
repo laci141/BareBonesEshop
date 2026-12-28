@@ -49,6 +49,12 @@ final class CatalogScope {
             ORDER BY da.sku, da.asset_key', [':catalog2' => StoreContext::current()->catalogId()]);
     }
 
+    public static function licenseSources(): array {
+        if (!Db::tableExists('license_sources')) return [];
+        return self::rows('SELECT ls.*, (SELECT COUNT(*) FROM licenses l WHERE l.source_id = ls.id) AS license_count
+            FROM license_sources ls WHERE ' . sprintf(self::OWNED_ASSET, 'ls') . ' ORDER BY ls.sku, ls.source_key', [':catalog2' => StoreContext::current()->catalogId()]);
+    }
+
     /** False when the asset is not one of the active catalog's. */
     public static function setDigitalAssetActive(int $id, int $active): bool {
         $owned = 'id = :id AND ' . sprintf(self::OWNED_ASSET, 'digital_assets');

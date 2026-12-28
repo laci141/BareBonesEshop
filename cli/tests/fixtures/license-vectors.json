@@ -1,0 +1,121 @@
+{
+ "note": "Made-up secrets, for tests only. Text is UTF-8 with LF line ends.",
+ "date": "2027-01-15",
+ "days": 20833,
+ "products": [
+  {
+   "product": "Low Lantern",
+   "domain": "KBLIC1",
+   "block": "KONTRABAS",
+   "secrets": {
+    "k1": "b92b8aeadb0c8552ce898c8169a2979b58a2c425ea273b22b41d716c15f8d123",
+    "k2": "5422498175f0a74d278dca5d2dbeb638e3c8ff3b949f2f8ae834f052089eade3",
+    "sign_seed": "8c70c612fee2b0a657619f77e51ddf7e9b1a5a815e9def6153b863a59bb760b0",
+    "sign_pub": "e7c454177e2cc88f4d6d51367f26cdfc64a2ee21030aa9df7a18871a7a6d4880",
+    "created": "2027-01-15"
+   },
+   "vectors": [
+    {
+     "id": 100000,
+     "email": "jan.novak@example.com",
+     "name": "Jan Novak",
+     "text": "-----BEGIN KONTRABAS LICENSE-----\nLicensed to: Jan Novak <jan.novak@example.com>\nAaCGAQBhUQAAjndkSt956EuFPB3lsskixUj8mAGwh6mY/CYpEpobdK4VamFuLm5v\ndmFrQGV4YW1wbGUuY29tCUphbiBOb3Zha0Lc3Jujjs9LNVcj9Bli3wX4tIwmys5Q\nZJN0C9obXDJWNbDi8O99dDeoZ5P345HJUzPzAkstB/QnZM2vJTFrCwg=\n-----END KONTRABAS LICENSE-----\n"
+    },
+    {
+     "id": 100001,
+     "email": "lubos@example.com",
+     "name": "Ľuboš Žižka Čerešňák",
+     "text": "-----BEGIN KONTRABAS LICENSE-----\nLicensed to: Ľuboš Žižka Čerešňák <lubos@example.com>\nAaGGAQBhUQAA9WshBmXNzn4V5YrBDkmltyne40rYMEzyZOqwaKPjcBURbHVib3NA\nZXhhbXBsZS5jb20cxL11Ym/FoSDFvWnFvmthIMSMZXJlxaHFiMOha6imDs3adrb3\nsS6WzeJo/3lKXDY3BOVGLsA9MYxX8Ja7ovNWXOXz3wI9wUJOcsMDRyIxlVpMk88H\nxZx1zIcoegw=\n-----END KONTRABAS LICENSE-----\n"
+    },
+    {
+     "id": 100002,
+     "email": "bez.mena@example.com",
+     "name": "",
+     "text": "-----BEGIN KONTRABAS LICENSE-----\nLicensed to: bez.mena@example.com\nAaKGAQBhUQAAseCJVVsx7msGTgNQGzoOls0LROzD2h6GF5s2pIFimD0UYmV6Lm1l\nbmFAZXhhbXBsZS5jb20AWmzKT5K+w5XUWBVCnOW7wu7AOXYK4me4HgqG6GWUnNYY\nIKMr01SgFJ7ffV3KPpycrzqwByWdU/MIGjCq/B47BQ==\n-----END KONTRABAS LICENSE-----\n"
+    },
+    {
+     "id": 4294967295,
+     "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+     "name": "ŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽ",
+     "text": "-----BEGIN KONTRABAS LICENSE-----\nLicensed to: ŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽ <aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com>\nAf////9hUQAAevkPvLbN+4sKuKzGM41f+nCldz0zgH36bGkqvaV5oNRIYWFhYWFh\nYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh\nYWFhYWFhQGV4YW1wbGUuY29teMW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3F\nvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3F\nvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvfV8P+y7\nPRLoyowW85TajC7gInm/mBiC6zRfMJswxTHjLPhf6U0vq7xMPLDjhxYdY3wl0Ce0\npgQF7FuPGgi6lgw=\n-----END KONTRABAS LICENSE-----\n"
+    }
+   ]
+  },
+  {
+   "product": "Low Current",
+   "domain": "BGLIC1",
+   "block": "LOW CURRENT",
+   "secrets": {
+    "k1": "fa23ba6c80d1f54a8dceeac6743cfa246e215f3855313c497e736f247ec4325e",
+    "k2": "b91ffe2bad75dab64816de9f8bd370fea5a6dac1c5c384f961f1ba5c15467f89",
+    "sign_seed": "7fad5c00429a7fa90b7ca6db06a8a4305c5fe5c614335f96a7b8b466730081ff",
+    "sign_pub": "d4253f5aa8d9d821345f49bf1e59800b59b144d002bc5e50e61234169c7271e9",
+    "created": "2027-01-15"
+   },
+   "vectors": [
+    {
+     "id": 100000,
+     "email": "jan.novak@example.com",
+     "name": "Jan Novak",
+     "text": "-----BEGIN LOW CURRENT LICENSE-----\nLicensed to: Jan Novak <jan.novak@example.com>\nAaCGAQBhUQAAlkLl8y6kl0Eb6lqG3BkHHijQRSIo7fJl8BgBqvBMDmgVamFuLm5v\ndmFrQGV4YW1wbGUuY29tCUphbiBOb3Zha0gU/B7jHd1H26maP9A1/TzfS4v3NLRU\nd8Pzt7rU9Zs56o19bRyaJnzZtNAF0Dxjb0JXsy9wFXnMEQT59NG/Ggo=\n-----END LOW CURRENT LICENSE-----\n"
+    },
+    {
+     "id": 100001,
+     "email": "lubos@example.com",
+     "name": "Ľuboš Žižka Čerešňák",
+     "text": "-----BEGIN LOW CURRENT LICENSE-----\nLicensed to: Ľuboš Žižka Čerešňák <lubos@example.com>\nAaGGAQBhUQAA9IE9PuV1Fo7rtp7TXty2CbqVCi3O5kKlpiPkElZPZbsRbHVib3NA\nZXhhbXBsZS5jb20cxL11Ym/FoSDFvWnFvmthIMSMZXJlxaHFiMOha+OsJ+AZxV1g\nSMoPZzquSG++eLN1+qDAlUrJPGvwDQMruhlFgbQdOTxHIqCaB7SmdREon4HCbHvo\n0uMupWzNlQo=\n-----END LOW CURRENT LICENSE-----\n"
+    },
+    {
+     "id": 100002,
+     "email": "bez.mena@example.com",
+     "name": "",
+     "text": "-----BEGIN LOW CURRENT LICENSE-----\nLicensed to: bez.mena@example.com\nAaKGAQBhUQAAFS1v56FNDtw1dKUcPOYXyVUcM+isXNBqQvjNUXaZeBIUYmV6Lm1l\nbmFAZXhhbXBsZS5jb20Atzq2m4q4iXabM3BT1lBrkjBMyIPbSfKqcISHcF89V1C+\nt1S6DZlSILKIf/aMIrlfpdJX0GiS1EHm2+qt7k8JDw==\n-----END LOW CURRENT LICENSE-----\n"
+    },
+    {
+     "id": 4294967295,
+     "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+     "name": "ŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽ",
+     "text": "-----BEGIN LOW CURRENT LICENSE-----\nLicensed to: ŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽ <aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com>\nAf////9hUQAAMbWecrnaGB9S2KaEXB/XxSg/GSliXzThCDVnnG5YHAZIYWFhYWFh\nYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh\nYWFhYWFhQGV4YW1wbGUuY29teMW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3F\nvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3F\nvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvSnOA1aG\nFWFnYKzzkwGekYyWFP3hsgPcoPG32Qytm3ikgrAe9HcDLVEiCQqvKDEqhL/mtOqP\njzjaOasDL4beTA4=\n-----END LOW CURRENT LICENSE-----\n"
+    }
+   ]
+  },
+  {
+   "product": "Blue Hour",
+   "domain": "BHLIC1",
+   "block": "BLUE HOUR",
+   "secrets": {
+    "k1": "24cff4d53e3347dd54159d715b47e7e8b2592f4e3eec3cec16a477e62181c111",
+    "k2": "90bf191e63fa39b65e717d81e62c36b37a445a8aa2ed577d429674160c7bd19d",
+    "sign_seed": "13114204c80f1a5f877932718a20f711a76d4aa1524abee49521e50e7be59afd",
+    "sign_pub": "d3672fcc4798d413e44c9df6e75d56970cea71f94606865ec9fbd0d916231be2",
+    "created": "2027-01-15"
+   },
+   "vectors": [
+    {
+     "id": 100000,
+     "email": "jan.novak@example.com",
+     "name": "Jan Novak",
+     "text": "-----BEGIN BLUE HOUR LICENSE-----\nLicensed to: Jan Novak <jan.novak@example.com>\nAaCGAQBhUQAAt9XHqno/OEAxoCiq2TSqSHMPdfRie2N3wv7CizlWbwwVamFuLm5v\ndmFrQGV4YW1wbGUuY29tCUphbiBOb3Zha0dCBhMhpA5wYFvQC2xBRIbINQbvWYG/\nyhwDIfM5Pmn8Cczkbg0pxMw3qo2bXx5pzBg74LSYmW5wTtLfeOf4AAg=\n-----END BLUE HOUR LICENSE-----\n"
+    },
+    {
+     "id": 100001,
+     "email": "lubos@example.com",
+     "name": "Ľuboš Žižka Čerešňák",
+     "text": "-----BEGIN BLUE HOUR LICENSE-----\nLicensed to: Ľuboš Žižka Čerešňák <lubos@example.com>\nAaGGAQBhUQAA85Ts5G67aiWx7sWfO9QKncSRMRshrZGxMWZfVIBo7FoRbHVib3NA\nZXhhbXBsZS5jb20cxL11Ym/FoSDFvWnFvmthIMSMZXJlxaHFiMOha/cwgfkW8SlV\nII+Cd2QXgXAuBzeMkfSP+0l6NKBHeFjnQvo81FPpmZy5dtnDfRbPksIfOxAvLvXT\nLcv3iVu0VAo=\n-----END BLUE HOUR LICENSE-----\n"
+    },
+    {
+     "id": 100002,
+     "email": "bez.mena@example.com",
+     "name": "",
+     "text": "-----BEGIN BLUE HOUR LICENSE-----\nLicensed to: bez.mena@example.com\nAaKGAQBhUQAADX6uOcLOq4IbVGeIaqinALezqLy3DMSyC/pOxaHCw4QUYmV6Lm1l\nbmFAZXhhbXBsZS5jb20AqGvRV+DhcpoeffwzrG7sHmwad3kNZhgww33HWc0cqg9A\nw9vJGi7HSf29t87IBoDYcHiL21fb4iSxlar9dtmXAA==\n-----END BLUE HOUR LICENSE-----\n"
+    },
+    {
+     "id": 4294967295,
+     "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com",
+     "name": "ŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽ",
+     "text": "-----BEGIN BLUE HOUR LICENSE-----\nLicensed to: ŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽŽ <aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com>\nAf////9hUQAAY2cMKSfCw+2iDb8oELgcGicjCwase4OojIzKJs+iVbpIYWFhYWFh\nYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh\nYWFhYWFhQGV4YW1wbGUuY29teMW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3F\nvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3F\nvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvcW9xb3FvePOEddu\n/CPr2ndPmHISMWOWIos9qCconRSfawfArCRtBTPMfN8nPuUneBul/IWvf+9AWYUb\naCuFptOiCqhb4w8=\n-----END BLUE HOUR LICENSE-----\n"
+    }
+   ]
+  }
+ ]
+}
