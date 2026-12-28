@@ -110,6 +110,11 @@ other page the browser refuses it. No other permission can be set.
 `storefront/status-message` gets `not_found` when the page, product or category does not exist, so a theme can show its
 own 404; other messages (a cancelled payment, an expired link) come without it.
 
+`storefront/order-done` gets `delivery` for an order with files or licenses, only in the browser that placed it (absent
+or empty otherwise): `downloads[]` (`label`, `sku`, `url`, `expires`, `remaining`, `available`), `licenses[]` (`id`,
+`label`, `sku`, `text`), `message` (what they still wait for, or empty) and `reload_url` (set with `message`). Match a
+file with its licenses by `sku`. The default markup is the partial `storefront/order-delivery`.
+
 A section `type` must be a key of `sections` in `theme.json` (yours or a parent's). A type that is not
 registered there renders nothing on the page, only `<!-- unregistered section: <type> -->` in the HTML
 source, and `php cli/theme-check.php` lists it as a `[WARN]`. A typo in `layouts.json` or a new block
