@@ -115,6 +115,13 @@ final class LicenseKeys {
         return array_values(array_filter($stmt->fetchAll(PDO::FETCH_ASSOC), DigitalDelivery::orderCoversDownload(...)));
     }
 
+    /** @return list<array<string,mixed>> delivered, active licenses the order still pays for (the page after checkout) */
+    public static function deliveredForOrder(array $order): array {
+        $paid = ['order_status' => $order['status'], 'payment_status' => $order['payment_status']];
+        return array_values(array_filter(self::forOrder((int)$order['id']), static fn(array $row): bool => $row['status'] === 'active'
+            && $row['delivered_at'] !== null && DigitalDelivery::orderCoversDownload($row + $paid)));
+    }
+
     /** The license as a .txt attachment: a mail client that re-wraps the message text would break a signed block. */
     public static function attachment(array $license): array {
         $name = trim((string)preg_replace('/[^A-Za-z0-9]+/', '-', self::label($license)), '-');

@@ -166,6 +166,16 @@ class Template {
         return $result;
     }
 
+    /** Versioned URL of a file in assets/ of the active theme or the nearest parent that has it. */
+    private static function themeAssetUrl(string $asset): string {
+        $asset = self::safeAssetPath($asset);
+        foreach (self::themeChain() as $theme) {
+            if (!is_file(self::$themesDir . '/' . $theme . '/assets/' . $asset)) continue;
+            return self::url('/themes/' . rawurlencode($theme) . '/assets/' . $asset) . '?v=' . rawurlencode((string)self::manifest($theme)['version']);
+        }
+        return '';
+    }
+
     /**
      * Render a full page from layouts.json definition
      */
@@ -397,6 +407,14 @@ class Template {
         $path = trim($path);
         // R14 UX2: the active further language of the store, for the hidden lang field of storefront GET forms.
         if ($path === '@store_lang') return Bootstrap::secondaryLocale();
+        // {{@t acme.tagline}}, {{@url page/help#contact}}, {{@asset img/logo.svg}}: available in every block, whatever data it gets.
+        if (preg_match('/^@(t|url|asset)\s+(\S+)$/D', $path, $helper)) {
+            return match ($helper[1]) {
+                't' => I18n::t($helper[2]),
+                'url' => self::storeUrl('/' . ltrim($helper[2], '/')),
+                'asset' => self::themeAssetUrl($helper[2]),
+            };
+        }
         $level = count($contexts) - 1;
         while (str_starts_with($path, '../')) {
             $level--;

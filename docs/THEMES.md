@@ -55,6 +55,9 @@ Template syntax (`src/Template.php`):
 | `{{#if x}}…{{else}}…{{/if}}`, `{{#unless x}}` | condition; `{{#if count > 1}}` compares |
 | `{{#each items}}…{{else}}…{{/each}}` | loop; `this`, `@index`, `@key`, `@first`, `@last`, `../` for the outer context |
 | `{{#block name}}default{{/block}}` | slot that a layout fills |
+| `{{@t acme.tagline}}` | text by key, in blocks that get no `t` too |
+| `{{@url page/help#contact}}` | store URL: subdirectory, store prefix, alias and `?lang=` added |
+| `{{@asset img/logo.svg}}` | versioned URL of a file in `assets/` of the theme or its nearest parent; empty when no theme has it |
 
 There is no PHP in a theme. URLs and the core's translated texts are already in the view model, so a
 block works in every store language; never write store URLs by hand (stores may live under `/cs/`).
@@ -99,6 +102,18 @@ Pages built from sections are `homepage`, `product`, `cms` (and CMS page templat
 category, search, cart and checkout pages are fixed templates (`themes/default/blocks/storefront/category-page.html`,
 `search-results.html`, `cart.html`, `checkout.html`), overridden by the same path in your theme's `blocks/`;
 `layouts.json` entries for them are not used.
+
+A CMS page template may ask for the microphone (an instrument tuner): `"pages": {"tuner": {"permissions":
+["microphone"], "sections": [...]}}`. Pages with that template send `Permissions-Policy: microphone=(self)`; on every
+other page the browser refuses it. No other permission can be set.
+
+`storefront/status-message` gets `not_found` when the page, product or category does not exist, so a theme can show its
+own 404; other messages (a cancelled payment, an expired link) come without it.
+
+`storefront/order-done` gets `delivery` for an order with files or licenses, only in the browser that placed it (absent
+or empty otherwise): `downloads[]` (`label`, `sku`, `url`, `expires`, `remaining`, `available`), `licenses[]` (`id`,
+`label`, `sku`, `text`), `message` (what they still wait for, or empty) and `reload_url` (set with `message`). Match a
+file with its licenses by `sku`. The default markup is the partial `storefront/order-delivery`.
 
 A section `type` must be a key of `sections` in `theme.json` (yours or a parent's). A type that is not
 registered there renders nothing on the page, only `<!-- unregistered section: <type> -->` in the HTML

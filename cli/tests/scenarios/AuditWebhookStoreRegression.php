@@ -231,7 +231,7 @@ try {
             proc_terminate($a056Server);
             proc_close($a056Server);
             $a056Db = null;
-            unset($a056State, $a056Inbox, $a056Insert, $a056Tx, $a056LabelState);
+            unset($a056State, $a056Inbox, $a056Insert, $a056Tx, $a056Ledger, $a056LabelState);
         }
     }
 } finally {

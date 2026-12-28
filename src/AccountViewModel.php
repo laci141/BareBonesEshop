@@ -75,7 +75,7 @@ final class AccountViewModel
         } elseif ($page === 'downloads' && $customer) {
             $model['downloads'] = self::downloads((int)$customer['id']);
             $model['licenses'] = array_map(static fn(array $row): array => [
-                'id' => (int)$row['id'], 'label' => LicenseKeys::label($row), 'text' => (string)$row['license_text'], 'order_number' => (string)$row['order_number'],
+                'id' => (int)$row['id'], 'label' => LicenseKeys::label($row), 'sku' => (string)$row['sku'], 'text' => (string)$row['license_text'], 'order_number' => (string)$row['order_number'],
                 'order_url' => Template::storeUrl('/account.php?p=order&id=' . (int)$row['order_id']),
             ], LicenseKeys::forCustomer((int)$customer['id']));
         } elseif ($page === 'addresses' && $customer) {
@@ -209,6 +209,33 @@ final class AccountViewModel
     }
 
     /**
+     * The files and licenses of a paid order on the page after checkout, or what they wait for; null when there is nothing
+     * to say. Only for the browser that placed the order (CheckoutSession::confirmsPlacedOrder()): a license or a file must
+     * not be open to whoever gets the page's address. Shown once they are mailed, as in the account.
+     */
+    public static function orderDoneDelivery(array $order, string $confirmationToken, string $paymentStatus): ?array
+    {
+        $id = (int)$order['id'];
+        if (!DigitalDelivery::orderHasDigital($id)) return null;
+        $files = array_filter(DigitalDelivery::forOrder($id), static fn(array $row): bool => $row['status'] === 'active' && $row['delivered_at'] !== null && !$row['download_blocked']);
+        $message = '';
+        if (DigitalDelivery::manualDeliveryAllowed($order)) {
+            if (DigitalDelivery::undelivered($id) + LicenseKeys::undelivered($id) > 0 && DigitalDelivery::holdUntil($order) === null) $message = 'order_done.delivery_preparing';
+        } elseif (in_array($paymentStatus, ['pending', 'unpaid'], true) && OrderWorkflow::confirmedAtPayment($order) && !in_array((string)$order['status'], ['cancelled', 'refunded'], true)) {
+            $message = 'order_done.delivery_after_payment';
+        }
+        $query = '&confirmation_token=' . rawurlencode($confirmationToken);
+        $delivery = [
+            'downloads' => array_map(static fn(array $row): array => self::download($row) + ['url' => Template::url('/download.php?entitlement=' . (int)$row['id'] . $query)], array_values($files)),
+            'licenses' => array_map(static fn(array $row): array => ['id' => (int)$row['id'], 'label' => LicenseKeys::label($row), 'sku' => (string)$row['sku'], 'text' => (string)$row['license_text']],
+                array_values(array_filter(LicenseKeys::deliveredForOrder($order), static fn(array $row): bool => $row['license_text'] !== ''))),
+            'message' => $message === '' ? '' : I18n::t($message),
+        ];
+        if (!array_filter($delivery)) return null;
+        return $delivery + ['reload_url' => $message === '' ? '' : Template::storeUrl('/?page=order-done&order=' . rawurlencode((string)$order['order_number']) . $query)];
+    }
+
+    /**
      * The e-mail verification link (single-use) for $customerId: the account signed in in this browser, or the one just
      * signed in with the token the login form carried. R14 #1: the link alone never verifies (nor attaches guest orders).
      * @return array{message: string, type: string}
@@ -305,18 +332,23 @@ final class AccountViewModel
     /** The customer's digital entitlements in this store with what is left of them. */
     private static function downloads(int $customerId): array
     {
-        return array_map(static function(array $row): array {
-            $limit = $row['download_limit'] === null ? null : (int)$row['download_limit'];
-            return [
-                'id' => (int)$row['id'],
-                'label' => (string)($row['label'] ?: $row['download_name'] ?: $row['asset_key']),
-                'order_number' => (string)$row['order_number'],
-                'order_url' => Template::storeUrl('/account.php?p=order&id=' . (int)$row['order_id']),
-                'expires' => $row['expires_at'] === null ? null : I18n::dateTime(gmdate('Y-m-d H:i:s', (int)$row['expires_at'])),
-                'remaining' => $limit === null ? I18n::t('account.download_unlimited') : (string)max(0, $limit - (int)$row['download_count']),
-                'available' => DigitalDelivery::downloadable($row),
-            ];
-        }, DigitalDelivery::forCustomer($customerId));
+        return array_map(static fn(array $row): array => self::download($row) + [
+            'order_number' => (string)$row['order_number'],
+            'order_url' => Template::storeUrl('/account.php?p=order&id=' . (int)$row['order_id']),
+        ], DigitalDelivery::forCustomer($customerId));
+    }
+
+    private static function download(array $row): array
+    {
+        $limit = $row['download_limit'] === null ? null : (int)$row['download_limit'];
+        return [
+            'id' => (int)$row['id'],
+            'label' => (string)($row['label'] ?: $row['download_name'] ?: $row['asset_key']),
+            'sku' => (string)$row['sku'],
+            'expires' => $row['expires_at'] === null ? null : I18n::dateTime(gmdate('Y-m-d H:i:s', (int)$row['expires_at'])),
+            'remaining' => $limit === null ? I18n::t('account.download_unlimited') : (string)max(0, $limit - (int)$row['download_count']),
+            'available' => DigitalDelivery::downloadable($row),
+        ];
     }
 
     private static function returns(int $customerId): array

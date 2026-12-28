@@ -85,6 +85,9 @@ try {
 
     // 3. The account shows them; a repeated paid event mails nothing.
     assert_equals([2, 'ok', 1], [count(LicenseKeys::forCustomer($lidCustomer)), $lidRun(), count($lidMail->sent)], 'License delivery: in the account once delivered, not mailed again by a repeated job');
+    $lidAccount = (new ReflectionMethod(AccountViewModel::class, 'downloads'))->invoke(null, $lidCustomer);
+    assert_equals([[$lidSku], [$lidSku, $lidSku]], [array_column($lidAccount, 'sku'), array_column(LicenseKeys::forCustomer($lidCustomer), 'sku')],
+        'License delivery: the account\'s downloads and licenses carry the sku of their order line, so a theme can show them together');
     assert_equals('delivered', DigitalDelivery::queueManualDelivery(Orders::byId($lidOrder), 'lid-admin'), 'License delivery: delivery by hand says everything was delivered');
 
     // 4. A dispute revokes, winning it restores the same licenses without a mail; a refund revokes for good.
