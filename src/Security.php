@@ -95,8 +95,7 @@ class Security {
         // A page opened by a bearer link (reset, e-mail verification, invoice, download, cart recovery, order confirmation)
         // sends no Referer at all: its stylesheets and images would carry the token into this server's own access log.
         header('Referrer-Policy: ' . (array_intersect_key($_GET, self::bearerQueryKeys()) !== [] ? 'no-referrer' : 'strict-origin-when-cross-origin'));
-        // R68 (review round 27, low): geolocation only for Packeta's widget frame while the widget is on (its "find my location").
-        header('Permissions-Policy: camera=(), microphone=(), geolocation=' . PacketaSettings::geolocationPolicy());
+        header('Permissions-Policy: ' . self::permissionsPolicy());
         // Behind a TLS-terminating proxy PHP sees plain http: trust X-Forwarded-Proto from trusted_proxies, or an https
         // app_url (browsers ignore HSTS received over http, so sending it there is harmless).
         if (self::requestIsHttps() || strtolower((string)parse_url((string)(self::cfg()['app_url'] ?? ''), PHP_URL_SCHEME)) === 'https') {
@@ -105,6 +104,14 @@ class Security {
         $reportUrl = self::cspReportUrl();
         if ($reportUrl !== null) header('Reporting-Endpoints: csp-endpoint="' . $reportUrl . '"');
         header('Content-Security-Policy: ' . self::contentSecurityPolicy());
+    }
+
+    /**
+     * Permissions-Policy value. $allowed: the `permissions` of a CMS page template in layouts.json; only `microphone` is known.
+     * R68 (review round 27, low): geolocation only for Packeta's widget frame while the widget is on (its "find my location").
+     */
+    public static function permissionsPolicy(array $allowed = []): string {
+        return 'camera=(), microphone=' . (in_array('microphone', $allowed, true) ? '(self)' : '()') . ', geolocation=' . PacketaSettings::geolocationPolicy();
     }
 
     /** Absolute CSP report endpoint; null without a valid configured app_url. */

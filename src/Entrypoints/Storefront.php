@@ -74,7 +74,7 @@ switch ($page) {
         if (!$cat) {
             http_response_code(404);
             $title = Template::pageTitle($t('cat_not_found'));
-            $content = Template::render('storefront/status-message', ['message' => $t('cat_not_found')]);
+            $content = Template::render('storefront/status-message', ['message' => $t('cat_not_found'), 'not_found' => true]);
             break;
         }
         $title = Template::pageTitle($catName($cat['name']));
@@ -183,7 +183,7 @@ switch ($page) {
         if ($extensionPage === null) {
             http_response_code(404);
             $title = Template::pageTitle($t('account.page_not_found'));
-            $content = Template::render('storefront/status-message', ['message' => $t('account.page_not_found')]);
+            $content = Template::render('storefront/status-message', ['message' => $t('account.page_not_found'), 'not_found' => true]);
             break;
         }
         $title = Template::pageTitle($extensionPage['title']);

@@ -5,7 +5,7 @@ function renderUnavailableProduct(string $slug): array {
     if (!$product || ($product['status'] ?? '') !== 'archived') {
         http_response_code(404);
         $message = I18n::t('product_not_found');
-        return [Template::render('storefront/status-message', ['message' => $message]), Template::pageTitle($message)];
+        return [Template::render('storefront/status-message', ['message' => $message, 'not_found' => true]), Template::pageTitle($message)];
     }
 
     http_response_code(410);

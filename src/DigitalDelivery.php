@@ -311,10 +311,11 @@ class DigitalDelivery {
     public static function forCustomer(int $customerId): array {
         $stmt = Db::get()->prepare("SELECT de.id, de.order_item_id, de.download_count, de.download_limit, de.expires_at,
                 da.label, da.download_name, da.asset_key, da.active AS asset_active,
-                o.id AS order_id, o.order_number, o.status AS order_status, o.payment_status
+                o.id AS order_id, o.order_number, o.status AS order_status, o.payment_status, oi.sku
             FROM digital_entitlements de
             JOIN digital_assets da ON da.id = de.asset_id
             JOIN orders o ON o.id = de.order_id
+            LEFT JOIN order_items oi ON oi.id = de.order_item_id
             WHERE o.customer_id = :customer AND o.store_id = :store AND de.status = 'active' AND de.delivered_at IS NOT NULL
             ORDER BY de.id DESC LIMIT 200");
         $stmt->execute([':customer' => $customerId, ':store' => StoreContext::current()->id()]);
