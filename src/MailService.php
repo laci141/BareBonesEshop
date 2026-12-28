@@ -509,11 +509,11 @@ class MailService {
 
     /**
      * Bearer links (password reset, cart recovery/opt-out, downloads) must not outlive the
-     * mail: their tokens are stored hashed, so the log keeps only a redaction marker.
+     * mail: their tokens are stored hashed, so the log keeps only a redaction marker. License keys are left out as well.
      */
     private static function loggableVars(array $vars): array {
         $redacted = false;
-        foreach (array_keys(self::SECRET_LINK_VARS) as $key) {
+        foreach ([...array_keys(self::SECRET_LINK_VARS), 'licenses'] as $key) {
             if (!array_key_exists($key, $vars)) continue;
             $redacted = true;
             $vars[$key] = is_array($vars[$key])

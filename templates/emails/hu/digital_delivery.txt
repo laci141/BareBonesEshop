@@ -5,4 +5,10 @@ A(z) {{order_number}} rendelés fizetését visszaigazoltuk.
 
 {{#each download_links}}{{label}}: {{url}} ({{validity}})
 {{/each}}
-Ezeket a privát linkeket ne ossza meg másokkal.
+{{#if licenses}}Licenckulcs
+Másolja ki a teljes licencszöveget az első és az utolsó sorral együtt, és illessze be a programba. A licencet a csatolt .txt fájlban is megtalálja.
+
+{{#each licenses}}{{label}}
+
+{{license_text}}
+{{/each}}{{/if}}Ezeket a privát linkeket ne ossza meg másokkal.

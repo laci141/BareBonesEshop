@@ -304,6 +304,17 @@ return [
     // Kept with the other private runtime data (the Docker sample's private volume; created by setup.php apply).
     'digital_assets_base_dir' => dirname(__DIR__) . '/bareboneseshop-private/downloads',
 
+    // Signed license keys of sold software (Admin → Digital files → License keys): profile name => what the program verifies.
+    // 'signer' => true: the signing service (deploy/license-signer, on another server account) signs, the shop never has the
+    // secrets. Without it the shop signs itself with secrets_file (JSON with hex k1, k2, sign_seed): whoever breaks into the
+    // shop can then make licenses. Keep it outside the application and the private data directory (staging copies, backups).
+    // 'low-lantern' => ['signer' => true],
+    // 'low-lantern' => ['domain' => 'KBLIC1', 'block' => 'KONTRABAS', 'secrets_file' => '/home/shop/license-secrets/low-lantern.json'],
+    'license_profiles' => [],
+    // The signing service: its https address, this shop's token (32+ characters) and first license number. Two shops with the
+    // same service must not share numbers.
+    'license_signer' => ['url' => '', 'token' => '', 'first_number' => 100000],
+
     // Product image uploads written by the LocalStorage adapter and served at uploads_url. File
     // backups (cli/backup.php, unless config/backup.json sets "include_files": false) and
     // cli/restore.php --files use this directory too.

@@ -19,6 +19,11 @@ class DigitalDelivery {
         return (bool)$stmt->fetchColumn();
     }
 
+    /** Whether the order has anything the digital_fulfill job delivers: a file or a license key. */
+    public static function orderHasDigital(int $orderId): bool {
+        return self::orderHasAssets($orderId) || LicenseKeys::orderHasLicenses($orderId);
+    }
+
     /**
      * When a consumer's digital content may be supplied, or null for now. Supplying it within the withdrawal period
      * needs the consumer's express consent and acknowledgement of losing the right (Directive 2011/83/EU art. 16(m),
@@ -45,7 +50,7 @@ class DigitalDelivery {
         $orderId = (int)($order['id'] ?? 0);
         return $orderId > 0 && (string)($order['payment_status'] ?? '') === 'paid'
             && !in_array((string)($order['status'] ?? ''), ['cancelled', 'refunded'], true)
-            && self::orderHasAssets($orderId) && !self::withdrawn($orderId);
+            && self::orderHasDigital($orderId) && !self::withdrawn($orderId);
     }
 
     /**
@@ -56,7 +61,7 @@ class DigitalDelivery {
      */
     public static function queueManualDelivery(array $order, string $actor): string {
         if (!self::manualDeliveryAllowed($order)) return 'refused';
-        if (self::undelivered((int)$order['id']) === 0) return 'delivered';
+        if (self::undelivered((int)$order['id']) + LicenseKeys::undelivered((int)$order['id']) === 0) return 'delivered';
         if (self::holdUntil($order) !== null) return 'held';
         JobQueue::push('digital_fulfill', ['order_id' => (int)$order['id'], 'manual' => true], 1);
         AuditLog::log('digital_delivery', (int)$order['id'], '', 'queued', 'E-book delivery started by hand by ' . $actor);
@@ -349,7 +354,7 @@ class DigitalDelivery {
      * (bank transfer, cash on delivery, refunded by hand) leaves the order 'paid'. consume() and claimResume() check
      * the same payment, order and credit states in SQL (notCreditedLineSql()).
      */
-    private static function orderCoversDownload(array $row): bool {
+    public static function orderCoversDownload(array $row): bool {
         $paymentStatus = (string)($row['payment_status'] ?? '');
         if (!in_array($paymentStatus, ['paid', 'partially_refunded', 'refund_pending'], true)) return false;
         if (in_array($row['order_status'] ?? '', ['cancelled', 'refunded'], true)) return false;

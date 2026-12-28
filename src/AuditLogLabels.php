@@ -36,7 +36,7 @@ final class AuditLogLabels {
         // contacts, purchase orders, store settings, payment and shipping setup were readable with reports.view alone.
         'mail_settings' => 'mail.manage', 'operations_settings' => 'mail.manage', 'store_settings' => 'stores.manage', 'legal_text' => 'stores.manage', 'email_template' => 'emails.manage',
         'supplier' => 'import', 'purchase_order' => 'import', 'warehouse' => 'import', 'feed' => 'import', 'import' => 'import',
-        'promotion' => 'pricing.manage', 'price_list' => 'pricing.manage', 'review' => 'products.edit', 'digital_asset' => 'products.edit',
+        'promotion' => 'pricing.manage', 'price_list' => 'pricing.manage', 'review' => 'products.edit', 'digital_asset' => 'products.edit', 'license_source' => 'products.edit',
         'shipping_methods' => 'shipping.manage', 'shipping_zones' => 'shipping.manage', 'shipping_zone_countries' => 'shipping.manage', 'shipping_rates' => 'shipping.manage',
         'shipping_file_method' => 'shipping.manage', // R58: Standard/Express settings of Admin → Shipping
         'packeta_settings' => 'shipping.manage', 'shipping_label' => 'orders.view', // Packeta settings, polled label statuses
@@ -214,7 +214,7 @@ final class AuditLogLabels {
         'Invoice issued' => 'invoice_issued', 'CSV import' => 'csv_import', 'Cache flushed' => 'cache_flushed',
         'Re-authentication locked after repeated wrong passwords; session ended' => 'reauth_locked',
         'Admin price list prices' => 'prices', 'Admin supplier products' => 'supplier_products', 'Admin purchase order receipt' => 'receipt',
-        'Admin variants' => 'variants', 'Admin digital asset toggle' => 'toggled', 'Admin review moderation' => 'moderated',
+        'Admin variants' => 'variants', 'Admin digital asset toggle' => 'toggled', 'Admin license source save' => 'saved', 'Admin license source toggle' => 'toggled', 'Admin license keys added' => 'license_keys_added', 'Admin review moderation' => 'moderated',
         'Admin customer status' => 'status', 'Admin shipment label' => 'label', 'Admin shipment shipped' => 'shipped',
         'Admin shipment tracking' => 'tracking', 'Admin shipment cancelled' => 'shipment_cancelled', 'Admin feed sync' => 'feed_sync',
         'Admin e-mail template override' => 'template_saved', 'Admin e-mail template reset' => 'template_reset', 'Admin B2B assignment' => 'b2b_assignment',

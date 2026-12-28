@@ -5,4 +5,10 @@ Your payment for order {{order_number}} was confirmed.
 
 {{#each download_links}}{{label}}: {{url}} ({{validity}})
 {{/each}}
-Keep these private links secure.
+{{#if licenses}}License key
+Copy the whole license text, including its first and last line, and paste it into the program. The license is also in the attached .txt file.
+
+{{#each licenses}}{{label}}
+
+{{license_text}}
+{{/each}}{{/if}}Keep these private links secure.

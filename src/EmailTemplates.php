@@ -27,6 +27,7 @@ class EmailTemplates {
         'expires_in' => '60', 'cart_total' => '59,90 €', 'cart_url' => 'https://shop.example.com/cart.php?restore=sample',
         'unsubscribe_url' => 'https://shop.example.com/account.php?p=unsubscribe&token=sample',
         'download_links' => [['url' => 'https://shop.example.com/download.php?token=sample', 'label' => 'E-kniha (PDF)', 'validity' => '2026-11-12']],
+        'licenses' => [['label' => 'Synth Plugin (VST3)', 'license_text' => "-----BEGIN SAMPLE LICENSE-----\nLicensed to: Jana Nováková <jana.novakova@example.com>\nU2FtcGxlIGxpY2Vuc2U=\n-----END SAMPLE LICENSE-----\n"]],
         'payment_method' => 'Bankový prevod', 'payment_status' => 'Čaká na platbu', 'payment_id' => 'pi_sample_123', 'awaiting_payment' => true,
         'admin_url' => 'https://shop.example.com/admin.php?p=order&id=123',
         'host' => 'shop.example.com', 'count' => 1, 'files' => [['kind' => 'modified', 'path' => 'src/Cart.php']], 'recorded_at' => '2026-10-13 08:00:00',

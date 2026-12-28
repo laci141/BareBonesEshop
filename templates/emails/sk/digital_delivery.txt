@@ -5,4 +5,10 @@ platba za objednávku {{order_number}} bola potvrdená.
 
 {{#each download_links}}{{label}}: {{url}} ({{validity}})
 {{/each}}
-Tieto súkromné odkazy neposkytujte ďalším osobám.
+{{#if licenses}}Licenčný kľúč
+Skopírujte celý text licencie vrátane prvého a posledného riadka a vložte ho do programu. Licenciu nájdete aj v priloženom súbore .txt.
+
+{{#each licenses}}{{label}}
+
+{{license_text}}
+{{/each}}{{/if}}Tieto súkromné odkazy neposkytujte ďalším osobám.

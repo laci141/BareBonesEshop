@@ -117,7 +117,7 @@ final class MimeMessage
         foreach ($attachments as $att) {
             $fname = (string)($att['filename'] ?? 'attachment.bin');
             $ctype = (string)($att['content_type'] ?? 'application/octet-stream');
-            if (!preg_match('#^[A-Za-z0-9!\#$&^_.+-]+/[A-Za-z0-9!\#$&^_.+-]+$#', $ctype)) $ctype = 'application/octet-stream';
+            if (!preg_match('#^[A-Za-z0-9!\#$&^_.+-]+/[A-Za-z0-9!\#$&^_.+-]+(; charset=[A-Za-z0-9._-]+)?$#D', $ctype)) $ctype = 'application/octet-stream';
             $b64   = chunk_split(base64_encode((string)($att['data'] ?? '')));
             $data .= "--{$mixBoundary}\r\n"
                    . "Content-Type: {$ctype}; " . self::filenameParameter('name', $fname) . "\r\n"

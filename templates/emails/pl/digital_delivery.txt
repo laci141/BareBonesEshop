@@ -5,4 +5,10 @@ płatność za zamówienie {{order_number}} została potwierdzona.
 
 {{#each download_links}}{{label}}: {{url}} ({{validity}})
 {{/each}}
-Nie udostępniaj tych prywatnych linków innym osobom.
+{{#if licenses}}Klucz licencyjny
+Skopiuj cały tekst licencji, łącznie z pierwszym i ostatnim wierszem, i wklej go do programu. Licencja znajduje się też w załączonym pliku .txt.
+
+{{#each licenses}}{{label}}
+
+{{license_text}}
+{{/each}}{{/if}}Nie udostępniaj tych prywatnych linków innym osobom.

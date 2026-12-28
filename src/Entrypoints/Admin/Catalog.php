@@ -5,6 +5,7 @@ require_once __DIR__ . '/Taxonomy.php';
 require_once __DIR__ . '/PricingRules.php';
 require_once __DIR__ . '/RichText.php';
 require_once __DIR__ . '/ImageOrder.php';
+require_once __DIR__ . '/Licenses.php';
 /** The one escaping helper the catalog editors' nonce'd inline scripts (product and attribute forms) build markup with. */
 const ADMIN_JS_ESC_HTML = "function escHtml(s) { return String(s ?? '').replace(/[&<>\"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;'}[c]; }); }";
 function pageProducts(): void {
@@ -427,6 +428,7 @@ function pageDigitalAssets(): void {
         <?php endif; ?>
     </div>
     <?php
+    renderLicenseSources();
 }
 function pageReviews(): void {
     $db = Db::get();

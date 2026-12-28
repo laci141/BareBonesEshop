@@ -119,6 +119,7 @@ class GdprService {
         // Proof of the consent given at checkout (Art.7(1)), kept with the retained order; R51 (low): the browser's
         // user-agent proves nothing of it and is erased (was: kept for the 10 years).
         'order_consents'               => ['columns' => ['ip_hash', 'user_agent'], 'erase' => 'scrub', 'export' => 'orders'],
+        'licenses'                     => ['columns' => ['license_text'], 'erase' => 'scrub', 'export' => 'orders'],
         // R51 (low): the carrier's printable label and its link repeat the name, address and phone; the parcel number,
         // carrier and status stay for tracking and cash-on-delivery reconciliation.
         'shipping_labels'              => ['columns' => ['label_data'], 'erase' => 'scrub', 'export' => null,
@@ -179,7 +180,7 @@ class GdprService {
         'credit_note_items' => 'product lines of a retained accounting document',
         'api_clients' => self::NOT_CUSTOMER_DATA, 'attribute_definitions' => self::NOT_CUSTOMER_DATA,
         'brands' => self::NOT_CUSTOMER_DATA, 'categories' => self::NOT_CUSTOMER_DATA, 'customer_groups' => self::NOT_CUSTOMER_DATA,
-        'digital_assets' => self::NOT_CUSTOMER_DATA, 'feeds' => self::NOT_CUSTOMER_DATA, 'payment_methods' => self::NOT_CUSTOMER_DATA,
+        'digital_assets' => self::NOT_CUSTOMER_DATA, 'license_sources' => self::NOT_CUSTOMER_DATA, 'feeds' => self::NOT_CUSTOMER_DATA, 'payment_methods' => self::NOT_CUSTOMER_DATA,
         'price_lists' => self::NOT_CUSTOMER_DATA, 'product_attrs' => self::NOT_CUSTOMER_DATA, 'product_specifications' => self::NOT_CUSTOMER_DATA,
         'products' => self::NOT_CUSTOMER_DATA, 'products_fts' => self::NOT_CUSTOMER_DATA, 'promotions' => self::NOT_CUSTOMER_DATA,
         'schema_migrations' => self::NOT_CUSTOMER_DATA, 'shipping_methods' => self::NOT_CUSTOMER_DATA, 'shipping_zones' => self::NOT_CUSTOMER_DATA,
@@ -505,6 +506,7 @@ class GdprService {
                 'invoices' => $invStmt->fetchAll(),
                 'payments' => $payStmt->fetchAll(),
                 'consents' => $consents,
+                'licenses' => array_map(static fn(array $l): array => array_intersect_key($l, array_flip(['label', 'license_no', 'license_text', 'status', 'created_at'])), LicenseKeys::forOrder($orderId)),
             ];
         }
 
@@ -1142,8 +1144,14 @@ class GdprService {
             }
         }
 
-        $rows['order_consents'] = $rows['shipping_labels'] = $rows['return_labels'] = 0;
+        $rows['order_consents'] = $rows['shipping_labels'] = $rows['return_labels'] = $rows['licenses'] = 0;
         if ($orderIds !== []) {
+            if (self::hasTable($db, 'licenses')) {
+                // A signed license names the buyer; its number and state stay with the retained order.
+                $stmt = self::prepare($db, "UPDATE licenses SET license_text = '' WHERE license_text <> ''" . self::inList(' AND order_id', $orderIds));
+                $stmt->execute($orderIds);
+                $rows['licenses'] = $stmt->rowCount();
+            }
             if (self::hasTable($db, 'order_consents')) {
                 $stmt = self::prepare($db, "UPDATE order_consents SET user_agent = '' WHERE user_agent <> ''" . self::inList(' AND order_id', $orderIds));
                 $stmt->execute($orderIds);

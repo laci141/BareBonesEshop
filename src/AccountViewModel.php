@@ -74,6 +74,10 @@ final class AccountViewModel
             $model += self::returns((int)$customer['id']);
         } elseif ($page === 'downloads' && $customer) {
             $model['downloads'] = self::downloads((int)$customer['id']);
+            $model['licenses'] = array_map(static fn(array $row): array => [
+                'id' => (int)$row['id'], 'label' => LicenseKeys::label($row), 'text' => (string)$row['license_text'], 'order_number' => (string)$row['order_number'],
+                'order_url' => Template::storeUrl('/account.php?p=order&id=' . (int)$row['order_id']),
+            ], LicenseKeys::forCustomer((int)$customer['id']));
         } elseif ($page === 'addresses' && $customer) {
             $model += self::addresses((int)$customer['id'], $fieldValues, $fieldErrors);
         } elseif ($page === 'profile' && $customer) {

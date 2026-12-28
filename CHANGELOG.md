@@ -307,7 +307,7 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
   `Mgr. art.` whole. A Stripe `charge.refunded` whose refunds cannot be listed is explained by an admin refund only once
   its job has reached Stripe; one still queued no longer hides a dashboard refund of the same money.
 - **Admin layout and audit (review round 37):** desktop pages shrink around their scrollable tables instead of widening the window. Checkout radio controls keep their own width. Item-refund audit states describe refunds, not incoming payments, and the checkout-session event has a translated label.
-- **Theme assets:** the default theme is version 2.3.24 (bookshop 1.0.2), so browsers fetch the changed `storefront.css` and
+- **Theme assets:** the default theme is version 2.3.25 (bookshop 1.0.2), so browsers fetch the changed `storefront.css` and
   `storefront.js` (served with a year of cache under `?v=<theme version>`). A theme copied from the default one that
   takes over these changes bumps its own `version`.
 - **Customer sign-in needs a confirmed e-mail address.** A customer who never confirmed the address is sent the
@@ -725,9 +725,26 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
 - **Migration** `20261218090000_order_uploaded_invoices` (operator request): adds the table `order_uploaded_invoices`
   (invoice PDFs uploaded to an order by a store that invoices in its own accounting system). Existing rows are not
   changed; the shop keeps issuing its own invoices until a store is switched to "invoicing": "external".
+- **Migration** `20261228120000_license_keys` (operator request): adds the tables `license_sources`, `licenses`,
+  `license_keys` and `license_counters` (license keys of sold software). Existing rows are not changed.
 
 ### Changes
 
+- **License keys of sold software (operator request).** Admin → Digital files → License keys sets how the licenses of a
+  SKU are made: signed for the buyer (a profile of `license_profiles` in config.php) or taken from a stock of ready-made
+  keys; a bundle can have several sources. A paid order gets one license per bought unit and source, mailed with the
+  download links as text and as a `.txt` attachment, and shown in the customer's account (Downloads) and on the order
+  in the admin. A repeated payment event or a retried mail never issues a second one. A full refund, dispute or
+  cancellation marks the license revoked in the shop only: a program that verifies it offline keeps accepting it. A
+  download is for sale only while each of its licenses can be issued (a free key, a signing profile that is ready); an
+  order already paid by then waits in the queue and is delivered when keys are added or the profile is ready. The
+  signing secrets belong to the signing service `deploy/license-signer` on another server account (`license_signer` in
+  config.php; installation in its config.example.php): the shop sends the buyer and gets the finished license, and orders
+  wait while the service is down. A profile with its own `secrets_file` signs in the shop instead; keep that file outside
+  the application and the private data directory. A staging copy gets neither the signing profiles, the signer's token nor
+  the unsold keys. An e-mail template `digital_delivery` customised
+  in the admin sends the licenses as attachments only, until `{{#each licenses}}` is added to it. A theme with its own
+  copy of `account-page.html` needs the `account.licenses` block of the default one.
 - **Admin roles, transfer confirmation and Packeta labels (operator request).** The role of an existing admin account can
   be changed in Admin users (only to roles the actor may hand out, never one's own; making or unmaking an owner takes the
   actor's password; audited; applies to the account's open sessions at once). The admin list is a compact table with

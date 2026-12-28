@@ -46,6 +46,20 @@ class VariantAvailability {
         return $stmt->fetchColumn() !== false;
     }
 
+    /** SQL: how many files the download `$skuExpr` delivers; 0 also while a license key sold with it cannot be issued. */
+    private static function filesSql(string $skuExpr): string {
+        if (!Db::tableExists('digital_assets')) return '0';
+        return "(SELECT COUNT(*) FROM digital_assets da WHERE da.sku = {$skuExpr} AND da.active = 1 AND NOT " . LicenseKeys::blockedSql('da.sku') . ')';
+    }
+
+    /** Whether a download can be delivered when it is bought now: it has a file (hasDownload) and its license keys, if any. */
+    public static function deliverable(string $sku): bool {
+        if ($sku === '' || !Db::tableExists('digital_assets')) return false;
+        $stmt = Db::get()->prepare('SELECT ' . self::filesSql(':sku'));
+        $stmt->execute([':sku' => $sku]);
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
     /** Whether an order or cart line (product_id, variant_id) is digital: a digital product or a digital variant. */
     public static function isDigitalItem(array $item): bool {
         return self::isDigitalProduct((int)($item['product_id'] ?? 0))
@@ -84,7 +98,7 @@ class VariantAvailability {
         $variant = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$variant || (int)$variant['product_id'] !== $productId) return false;
         if (((int)($variant['digital'] ?? 0) === 1 || self::isDigitalType((string)$product['product_type']))
-            && !self::hasDownload((string)$variant['sku'])) return false;
+            && !self::deliverable((string)$variant['sku'])) return false;
         return self::variantPurchasable($product, $variant);
     }
 
@@ -119,7 +133,7 @@ class VariantAvailability {
             foreach ($chunk as $index => $id) $params[':id' . $index] = $id;
             $stmt = Db::get()->prepare("SELECT {$columns}, v.stock AS v_stock, v.availability AS v_availability, v.available_from AS v_available_from,
                     v.inventory_policy AS v_inventory_policy, {$digital} AS v_digital,
-                    " . (Db::tableExists('digital_assets') ? '(SELECT COUNT(*) FROM digital_assets da WHERE da.sku = v.sku AND da.active = 1)' : '0') . " AS v_files
+                    " . self::filesSql('v.sku') . " AS v_files
                 FROM variants v JOIN products p ON p.id = v.product_id
                 WHERE p.store_id = :store AND p.id IN (" . implode(', ', array_slice(array_keys($params), 1)) . ')');
             $stmt->execute($params);
@@ -153,7 +167,7 @@ class VariantAvailability {
         foreach (array_chunk($ids, 500) as $chunk) {
             $params = [':store' => StoreContext::current()->catalogId()];
             foreach ($chunk as $index => $id) $params[':id' . $index] = $id;
-            $files = Db::tableExists('digital_assets') ? '(SELECT COUNT(*) FROM digital_assets da WHERE da.sku = products.sku AND da.active = 1)' : '0';
+            $files = self::filesSql('products.sku');
             $bundled = Db::tableExists('bundle_components') ? self::digitalComponentSql('products.id') : '0';
             $stmt = Db::get()->prepare('SELECT ' . self::PRODUCT_COLUMNS . ", {$files} AS files, {$bundled} AS digital_component FROM products WHERE store_id = :store AND id IN ("
                 . implode(', ', array_slice(array_keys($params), 1)) . ')');
@@ -173,12 +187,12 @@ class VariantAvailability {
             || $policy === Inventory::PREORDER;
     }
 
-    /** @param array $product row with the PRODUCT_COLUMNS (and optionally `files`, its count of active download files) */
+    /** @param array $product row with the PRODUCT_COLUMNS (and optionally `files`, filesSql()) */
     public static function productPurchasable(array $product): bool {
         if (!self::productOpen($product)) return false;
-        // A download without its file is not sold, like a download variant (hasDownload).
+        // A download without its file or license key is not sold, like a download variant (deliverable).
         if (self::isDigitalType((string)$product['product_type'])) {
-            return isset($product['files']) ? (int)$product['files'] > 0 : self::hasDownload((string)($product['sku'] ?? ''));
+            return isset($product['files']) ? (int)$product['files'] > 0 : self::deliverable((string)($product['sku'] ?? ''));
         }
         $policy = (string)($product['inventory_policy'] ?? Inventory::DENY);
         return (int)$product['stock'] > 0

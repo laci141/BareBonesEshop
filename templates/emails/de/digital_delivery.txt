@@ -5,4 +5,10 @@ die Zahlung für Bestellung {{order_number}} wurde bestätigt.
 
 {{#each download_links}}{{label}}: {{url}} ({{validity}})
 {{/each}}
-Bitte geben Sie diese privaten Links nicht an andere weiter.
+{{#if licenses}}Lizenzschlüssel
+Kopieren Sie den gesamten Lizenztext einschließlich der ersten und letzten Zeile und fügen Sie ihn in das Programm ein. Die Lizenz finden Sie auch in der angehängten .txt-Datei.
+
+{{#each licenses}}{{label}}
+
+{{license_text}}
+{{/each}}{{/if}}Bitte geben Sie diese privaten Links nicht an andere weiter.

@@ -70,7 +70,7 @@ function handlePost(string $page, string $action): void {
         'payments:shipping_save' => handlePaymentShippingSave(),
         'payments:shipping_delete' => handlePaymentShippingDelete(),
         'digital_assets:save' => handleDigitalAssetSave(),
-        'digital_assets:toggle' => handleDigitalAssetToggle(),
+        'digital_assets:toggle' => handleDigitalAssetToggle(), 'digital_assets:license_save' => handleLicenseSourceSave(), 'digital_assets:license_toggle' => handleLicenseSourceToggle(), 'digital_assets:license_keys' => handleLicenseKeysAdd(),
         'reviews:approve' => handleReviewModerate('approved'), 'reviews:reject' => handleReviewModerate('rejected'),
         'rma:status'      => handleRmaStatus(),
         'complaints:status' => handleComplaintStatus(),

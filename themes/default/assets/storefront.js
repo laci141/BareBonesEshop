@@ -572,6 +572,16 @@
       addFromButton(cartButton);
       return;
     }
+    const copy = event.target.closest('[data-copy-from]');
+    if (copy) {
+      const source = document.getElementById(copy.dataset.copyFrom);
+      source.select();
+      const done = () => { copy.textContent = copy.dataset.copied; };
+      // Without the clipboard API (plain http) the selected text is copied the old way.
+      if (navigator.clipboard) navigator.clipboard.writeText(source.value).then(done, () => {});
+      else if (document.execCommand('copy')) done();
+      return;
+    }
     const tab = event.target.closest('[data-product-tab]');
     if (tab) setTab(tab.dataset.productTab);
   });
