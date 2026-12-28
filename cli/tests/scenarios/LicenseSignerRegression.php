@@ -23,6 +23,9 @@ $lsgService = ['database' => $lsgRoot . '/signed.sqlite', 'products' => $lsgProd
 ]];
 $lsgConfigure = static fn(array $config): int|false => file_put_contents($lsgRoot . '/config.php', '<?php return ' . var_export($config, true) . ';');
 $lsgConfigure($lsgService);
+// As installed on the server: the database is there already, valid but without tables; the service makes them itself.
+(new PDO('sqlite:' . $lsgRoot . '/signed.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]))->exec('CREATE TABLE t (a); DROP TABLE t; VACUUM');
+assert_equals('SQLite format 3', substr((string)file_get_contents($lsgRoot . '/signed.sqlite'), 0, 15), 'License signer: starts with an empty database that already exists');
 $lsgProbe = stream_socket_server('tcp://127.0.0.1:0');
 $lsgAddress = stream_socket_get_name($lsgProbe, false);
 fclose($lsgProbe);
