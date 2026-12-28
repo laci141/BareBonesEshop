@@ -350,7 +350,7 @@ class CheckoutService {
         if (!is_array($vat['oss_threshold'] ?? null) || $goods === []) return $vat;
         $currency = strtolower((string)($goods[0]['currency'] ?? 'eur'));
         $promotion = (int)$preview['promotion_discount'];
-        $lineDiscounts = $promotion > 0 && class_exists('Promotions') ? Promotions::lineDiscounts(Pricing::autoCartRules($subtotal, $goods, $customerId, $currency), $goods) : [];
+        $lineDiscounts = $preview['line_discounts'] ?? ($promotion > 0 && class_exists('Promotions') ? Promotions::lineDiscounts(Pricing::autoCartRules($subtotal, $goods, $customerId, $currency), $goods) : []);
         try {
             return self::thresholdVat($vat, $goods, ['discount' => min($subtotal, (int)$preview['coupon_discount'] + $promotion), 'line_discounts' => $lineDiscounts,
                 'shipping' => $shipping, 'payment_fee' => $paymentFee, 'currency' => $currency, 'effective_date' => ShopTime::date('Y-m-d')])[0];
@@ -868,24 +868,42 @@ class CheckoutService {
      * Coupon of checkout and its preview, priced after the automatic promotions ($promotionDiscount).
      * A stacking coupon applies (minimum order included) to the subtotal the promotions leave; any other
      * coupon is an alternative to them (Pricing::combineDiscounts), so it is priced on the full subtotal.
+     * A coupon limited to products is priced on their lines of $items, less what the promotions ($autoRules) take from
+     * them. Its line_discounts (by line position, promotions included) keep it on those lines in the order's snapshot,
+     * so an invoice or a refund of another line never carries a part of it.
      */
-    public static function couponFor(string $code, int $subtotal, int $promotionDiscount, ?string $email, string $currency): array {
-        $coupon = Pricing::applyCoupon($code, $subtotal, $email, $currency);
+    public static function couponFor(string $code, int $subtotal, int $promotionDiscount, ?string $email, string $currency, array $items, array $autoRules): array {
+        $items = array_values($items);
+        $lines = array_fill(0, count($items), 0);
+        $coupon = Pricing::applyCoupon($code, $subtotal, $email, $currency, $items);
         if ($promotionDiscount > 0 && Pricing::couponApplies($coupon) && (string)($coupon['stacking'] ?? 'stack') === 'stack') {
-            $coupon = Pricing::applyCoupon($code, max(0, $subtotal - $promotionDiscount), $email, $currency);
+            if (isset($coupon['product_ids'])) {
+                $lines = Promotions::spreadDiscount($autoRules, $items, $promotionDiscount);
+                foreach ($lines as $position => $taken) $items[$position]['total'] = (int)$items[$position]['total'] - $taken;
+            }
+            $coupon = Pricing::applyCoupon($code, max(0, $subtotal - $promotionDiscount), $email, $currency, $items);
         }
         // A percentage coupon is charged in units the cart's currency shows (whole Kč/Ft).
-        if ((int)$coupon['discount'] > 0) $coupon['discount'] = min($subtotal, Money::round((int)$coupon['discount'], $currency));
+        if ((int)$coupon['discount'] > 0) $coupon['discount'] = min((int)($coupon['eligible'] ?? $subtotal), Money::round((int)$coupon['discount'], $currency));
+        if ((int)$coupon['discount'] > 0 && isset($coupon['product_ids'])) {
+            $eligible = array_map(static fn(array $item): array => ['gross_before_discount' => ($item['available'] ?? true) && in_array((int)($item['product_id'] ?? 0), $coupon['product_ids'], true) ? (int)$item['total'] : 0], $items);
+            foreach (VatService::allocateDiscount($eligible, (int)array_sum(array_column($eligible, 'gross_before_discount')), (int)$coupon['discount']) as $position => $share) $lines[$position] += $share;
+            $coupon['line_discounts'] = $lines;
+        }
         return $coupon;
     }
 
     /**
      * Lang key (with a %s for the code) of a coupon refusal reason from Pricing::applyCoupon(). Unknown,
      * expired, used-up and already used codes look the same (no code-guessing oracle); the minimum order is
-     * only reported for an otherwise valid code.
+     * only reported for an otherwise valid code, and so is a cart without the products the coupon is limited to.
      */
     public static function couponErrorKey(string $error): string {
-        return $error === 'Minimum order not met' ? 'coupon_min_subtotal' : 'coupon_invalid';
+        return match ($error) {
+            'Minimum order not met' => 'coupon_min_subtotal',
+            'Not for these products' => 'coupon_other_products',
+            default => 'coupon_invalid',
+        };
     }
 
     /** Coupon code guessing: 10 attempts per 10 minutes per client IP and per session, one budget for the coupon API and the checkout form. */
@@ -919,20 +937,24 @@ class CheckoutService {
      * Discount the checkout form shows before the order exists, with the same rules execute() applies:
      * the coupon (i18n key of the refusal reason when it gives nothing) plus automatic promotions.
      * coupon_applied: the coupon was accepted (it may only waive the shipping, with coupon_discount 0).
-     * @return array{coupon_discount: int, coupon_error: ?string, coupon_applied: bool, promotion_discount: int, free_shipping: bool}
+     * line_discounts: the whole discount by line when the coupon is limited to products (couponFor()), else null.
+     * @return array{coupon_discount: int, coupon_error: ?string, coupon_applied: bool, promotion_discount: int, free_shipping: bool, line_discounts: ?array<int,int>}
      */
     public static function discountPreview(string $couponCode, int $subtotal, ?string $email, array $items, ?int $customerId): array {
         $promotionDiscount = 0;
         $currency = strtolower((string)($items[0]['currency'] ?? 'eur'));
-        foreach (Pricing::autoCartRules($subtotal, $items, $customerId, $currency) as $rule) {
+        $autoRules = Pricing::autoCartRules($subtotal, $items, $customerId, $currency);
+        foreach ($autoRules as $rule) {
             $promotionDiscount += max(0, (int)($rule['discount'] ?? 0));
         }
         $couponDiscount = 0;
         $couponError = null;
+        $couponLines = null;
         $couponStacking = 'stack';
         $couponFreeShipping = false;
         if ($couponCode !== '') {
-            $coupon = self::couponFor($couponCode, $subtotal, $promotionDiscount, $email, $currency);
+            $coupon = self::couponFor($couponCode, $subtotal, $promotionDiscount, $email, $currency, $items, $autoRules);
+            $couponLines = $coupon['line_discounts'] ?? null;
             $couponDiscount = max(0, (int)$coupon['discount']);
             $couponStacking = (string)($coupon['stacking'] ?? 'stack');
             $couponFreeShipping = !empty($coupon['free_shipping']);
@@ -944,6 +966,7 @@ class CheckoutService {
         $promotionDiscount = $combined['promotion'];
         $freeShipping = $couponFreeShipping || Pricing::freeShippingEarned($subtotal - min($subtotal, $couponDiscount + $promotionDiscount), $items, $customerId, $currency);
         $couponApplied = $couponCode !== '' && $couponError === null;
-        return ['coupon_discount' => $couponDiscount, 'coupon_error' => $couponError, 'coupon_applied' => $couponApplied, 'promotion_discount' => $promotionDiscount, 'free_shipping' => $freeShipping];
+        return ['coupon_discount' => $couponDiscount, 'coupon_error' => $couponError, 'coupon_applied' => $couponApplied, 'promotion_discount' => $promotionDiscount, 'free_shipping' => $freeShipping,
+            'line_discounts' => $couponDiscount > 0 ? $couponLines : null];
     }
 }

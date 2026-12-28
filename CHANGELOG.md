@@ -730,6 +730,11 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
 
 ### Changes
 
+- **Coupon limited to products (operator request).** Admin → Promotions: a promotion with a coupon code takes product
+  SKUs. The coupon then discounts only those products, at most their price after automatic promotions, and is refused
+  ("does not apply to the products in your cart", `coupon_other_products`) without one of them; the minimum order still
+  counts the whole cart. The discount stays on their lines in the order's VAT snapshot, so an invoice or a return of
+  another product carries none of it. A cart promotion without a code still takes no product condition.
 - **Files and licenses on the page after checkout (operator request).** Once a paid order's downloads and licenses are
   mailed, the order-done page shows them too: download buttons and the license texts to copy. Before that it says that
   they wait for the payment or are being prepared, with a button to refresh. Only the browser that placed the order sees

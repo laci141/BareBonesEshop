@@ -389,8 +389,9 @@ class Pricing {
      * Returns [discount_amount, rule_name] or [0, null].
      * $currency: the cart's currency. A pricing.json coupon with an amount (fixed discount, minimum order) is priced in
      * its rule currency (conditions.currency, else cartRulesCurrency()) and gives nothing in another currency.
+     * $items: the cart lines (product_id, total); an admin coupon limited to products is refused without one of them.
      */
-    public static function applyCoupon(string $code, int $subtotal, ?string $customerEmail = null, ?string $currency = null): array {
+    public static function applyCoupon(string $code, int $subtotal, ?string $customerEmail = null, ?string $currency = null, array $items = []): array {
         $cfg = self::config();
         $code = trim($code);
         $customerEmail = $customerEmail === null ? null : self::normalizeEmail($customerEmail);
@@ -451,7 +452,7 @@ class Pricing {
         if ($limits['per_customer'] > 0 && $customerEmail && self::couponUseCount($code, $customerEmail) >= $limits['per_customer']) {
             return ['discount' => 0, 'name' => null, 'error' => 'Coupon already used'];
         }
-        return Promotions::couponDiscount($promotion, $subtotal) + ['stacking' => (string)($promotion['stacking'] ?? 'exclusive')];
+        return Promotions::couponDiscount($promotion, $subtotal, null, $items) + ['stacking' => (string)($promotion['stacking'] ?? 'exclusive')];
     }
 
     /**
