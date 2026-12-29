@@ -257,10 +257,12 @@ class PaymentService {
      */
     public static function initiate(array $order, PaymentAdapter $gateway, ?string $providerCode = null): array {
         StoreContext::current()->assertPermission('payment');
-        if (empty($order['order_id']) || !Orders::byId((int)$order['order_id'])) {
+        $stored = empty($order['order_id']) ? null : Orders::byId((int)$order['order_id']);
+        if (!$stored) {
             throw new \RuntimeException('Payment order does not belong to the active store');
         }
-        $session = $gateway->createSession($order);
+        $session = $gateway->createSession(ManagedPayments::context($order, $stored));
+        ManagedPayments::record($stored, (string)($session['checkout_mode'] ?? ''));
 
         // Log initiated transaction
         self::logTransaction(

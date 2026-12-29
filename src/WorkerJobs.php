@@ -89,7 +89,7 @@ final class WorkerJobs
                     'tracking_url'   => trim((string)($tracking['tracking_url'] ?? '')) ?: Fulfillment::trackingUrl((string)($tracking['carrier'] ?? '') ?: (string)($order['carrier'] ?? ''),
                         (string)($tracking['tracking_number'] ?? '') ?: ($parcelId === null ? (string)($order['tracking_number'] ?? '') : ''), null, $locale),
                 ]);
-                if ($template === 'order_confirmation') $vars = array_merge($vars, BankTransferInstructions::mailVars($order), ConsumerNotice::mailVars($order), OrderAddress::mailVars($order, $locale));
+                if ($template === 'order_confirmation') $vars = array_merge($vars, BankTransferInstructions::mailVars($order), ConsumerNotice::mailVars($order), ManagedPayments::mailVars($order), OrderAddress::mailVars($order, $locale));
                 if ($template === 'refund_issued') {
                     // The refund just booked (partial, RMA credit note, by hand), not the order total; a legacy job names none.
                     $refundKey = (string)($payload['refund_key'] ?? '');

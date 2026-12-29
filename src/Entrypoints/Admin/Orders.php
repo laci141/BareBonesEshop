@@ -275,6 +275,13 @@ function pageOrder(): void {
             <?php endif; ?>
             <?php /* R57 (review round 22, UX S6): how it ships, in the admin's language */ if (($shippingLabel = ConsumerNotice::shippingMethod(['locale' => ''] + $order)) !== ''): ?><p class="muted" style="margin-top:.5rem" title="<?= esc((string)$order['shipping_method']) ?>" data-order-shipping><?= esc(I18n::t('admin.delivery_note.shipping_method')) ?>: <?= esc($shippingLabel) ?></p><?php endif; ?>
             <p class="muted" style="margin-top:.5rem" title="<?= esc((string)($paymentSnapshot['code'] ?? $order['payment_method']) . (!empty($paymentSnapshot['provider']) ? ' · ' . (string)$paymentSnapshot['provider'] : '')) ?>"><?= esc(I18n::t('admin.order.payment_method')) ?>: <?= esc(PaymentService::adminLabel($order)) ?></p>
+            <?php if (ManagedPayments::isManaged($order)): ?>
+            <p data-managed-payments><span class="badge"><?= esc(I18n::t('admin.order.managed_payments')) ?></span><br><span class="muted"><?= esc(I18n::t('admin.order.managed_payments_hint')) ?></span></p>
+            <?php endif; ?>
+            <?php if (($cardCountry = CardCountry::of($order)) !== null): ?>
+            <p class="muted" data-card-country><?= esc(I18n::t('admin.order.card_country')) ?>: <?= esc($cardCountry !== '' ? ShippingService::countryName($cardCountry) . ' (' . $cardCountry . ')' : I18n::t('admin.order.card_country_missing')) ?></p>
+            <?php if (CardCountry::needsReview($order)): ?><p style="color:#c62828" data-card-country-review><?= esc(I18n::t('admin.order.card_country_review')) ?></p><?php endif; ?>
+            <?php endif; ?>
             <?php if (OrderWorkflow::isUnpaidInvoicePurchase($order) && (string)$order['status'] === 'pending'): ?>
             <p class="muted" data-invoice-purchase-hint><?= esc(I18n::format('admin.order.invoice_purchase_hint', ['days' => InvoiceService::paymentTermsDays($order, [])])) ?></p>
             <?php endif; ?>

@@ -1361,6 +1361,7 @@ function applyStripePaymentCompleted(array $session, string $sessionId, int $ord
     }
     if ($late) PaymentService::settleLateCapture($orderId, 'Stripe webhook: ' . $sessionId);
     else PaymentService::settleCapture($orderId, 'Stripe webhook: ' . $sessionId);
+    CardCountry::queue($orderId, $paymentRef);
 }
 
 function onChargeRefunded(array $charge): ?string {
