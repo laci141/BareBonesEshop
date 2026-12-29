@@ -371,8 +371,21 @@ class DigitalDelivery {
         if (!$row || $row['status'] !== 'active' || !(int)$row['asset_active'] || !self::orderCoversDownload($row)) return null;
         if ($row['expires_at'] !== null && time() > (int)$row['expires_at']) return null;
         // A spent limit still lets the last counted download resume inside its window (see authorizeTransfer()).
-        if ($row['download_limit'] !== null && (int)$row['download_count'] >= (int)$row['download_limit'] && !self::canResume($row)) return null;
+        if ($row['download_limit'] !== null && (int)$row['download_count'] >= (int)$row['download_limit'] && !self::canResume($row)
+            && DownloadLinks::live((int)$row['id']) === null) return null;
         return $row;
+    }
+
+    /** Whether an entitlement that got a temporary link (DownloadLinks) is still active, its file on sale and paid for. */
+    public static function stillCovered(int $entitlementId): bool {
+        $stmt = Db::get()->prepare("SELECT de.order_item_id, o.status AS order_status, o.payment_status
+            FROM digital_entitlements de
+            JOIN digital_assets da ON da.id = de.asset_id AND da.active = 1
+            JOIN orders o ON o.id = de.order_id
+            WHERE de.id = ? AND de.status = 'active'");
+        $stmt->execute([$entitlementId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row !== false && self::orderCoversDownload($row);
     }
 
     /**
@@ -766,7 +779,7 @@ class DigitalDelivery {
         return $stmt->rowCount();
     }
 
-    private static function config(): array {
+    public static function config(): array {
         return self::$configOverride ?? require AppConfig::path(dirname(__DIR__));
     }
 }

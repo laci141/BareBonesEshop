@@ -42,7 +42,7 @@ if ($fresh) {
         'password_reset_tokens', 'customer_addresses', 'customers',
         'abandoned_carts', 'email_suppressions', 'coupon_uses', 'processed_events', 'email_log', 'payment_transactions', 'audit_log',
         'merchant_notifications', 'order_consents', 'checkout_sessions', 'digital_entitlements', 'digital_assets',
-        'license_keys', 'licenses', 'license_sources', 'license_counters',
+        'license_keys', 'licenses', 'license_sources', 'license_counters', 'digital_download_links',
         'order_items', 'orders',
         'product_specifications',
         'category_attributes', 'attribute_options', 'attribute_definitions',

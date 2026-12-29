@@ -40,6 +40,9 @@ uploads/magento/
 !uploads/medium/.gitkeep
 !uploads/full/.gitkeep
 
+# Temporary links to large digital files (DownloadLinks)
+/download-links/
+
 # IDE
 .idea/
 .vscode/

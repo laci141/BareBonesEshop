@@ -87,5 +87,6 @@ LicenseKeysRegression.php   # license keys equal the plugins' own tools, none is
 LicenseSignerRegression.php   # the signing service signs once per number for the right shop and buyer; the order waits while it is down
 LicenseDeliveryRegression.php   # a paid order's licenses are mailed once, revoked with the order, erased with the customer
 OrderDoneDeliveryRegression.php   # files and licenses on the page after checkout, only in the browser that placed the order
+DownloadLinksRegression.php   # a large file goes out once per counted download through a temporary link; refund and expiry remove it
 UploadedInvoicesRegression.php   # invoices from the merchant's own accounting system: no shop invoice, PDF uploaded to the order and mailed
 ShippedTrackingPhoneRegression.php   # a parcel shipped from the order status keeps its label's number; physical goods require a phone at checkout 
