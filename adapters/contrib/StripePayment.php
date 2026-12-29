@@ -10,10 +10,17 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
 
     private string $secretKey;
     private string $webhookSecret;
+    private string $marker;
 
     public function __construct(array $cfg) {
         $this->secretKey = $cfg['stripe_secret_key'] ?? '';
         $this->webhookSecret = $cfg['stripe_webhook_secret'] ?? '';
+        $this->marker = self::marker($cfg);
+    }
+
+    /** This shop's mark on its payments (metadata[app]) when several applications share the Stripe account; '' = none. */
+    public static function marker(array $cfg): string {
+        return trim((string)($cfg['stripe_checkout']['metadata_app'] ?? ''));
     }
 
     public function redirectOrigins(): array {
@@ -37,6 +44,11 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
                 'financial_snapshot_id' => (string)($order['financial_snapshot_id'] ?? ''),
             ],
         ];
+        if ($this->marker !== '') {
+            $params['metadata']['app'] = $this->marker;
+            // The PaymentIntent does not inherit the session's metadata; its charge copies the PaymentIntent's.
+            $params['payment_intent_data'] = ['metadata' => $params['metadata']];
+        }
         $email = (string)($order['customer_email'] ?? '');
         if (filter_var($email, FILTER_VALIDATE_EMAIL)) $params['customer_email'] = $email;
 
@@ -183,6 +195,19 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
             throw new \RuntimeException('Stripe refund list is incomplete');
         }
         return array_values(array_filter($response['data'], 'is_array'));
+    }
+
+    /**
+     * The Checkout Session that took a payment, [] when it was not made through one, or null when no secret key is
+     * configured to ask.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function sessionOfPayment(string $paymentIntent): ?array {
+        if ($this->secretKey === '' || $paymentIntent === '') return null;
+        $response = $this->apiCall('GET', '/v1/checkout/sessions', ['payment_intent' => $paymentIntent, 'limit' => 1]);
+        if (!isset($response['data']) || !is_array($response['data'])) throw new \RuntimeException('Stripe session list is incomplete');
+        return is_array($response['data'][0] ?? null) ? $response['data'][0] : [];
     }
 
     /** Expire an open Checkout Session or cancel an uncaptured PaymentIntent. */

@@ -730,6 +730,10 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
 
 ### Changes
 
+- **Several shops on one Stripe account (operator request).** `stripe_checkout.metadata_app` in config.php marks the
+  shop's payments; Stripe events of other applications of the account are ignored instead of settling an order of the
+  same number or raising an incident. Payments started before the mark was set stay the shop's. Off by default: set a
+  different mark in every shop. A failed delayed payment of another amount or currency no longer fails an order.
 - **Visitor statistics without cookies (operator request).** `cookieless_analytics` in config.php (`script_url`,
   `website_id`) puts the script of e.g. Umami on every storefront page and its origin into the Content-Security-Policy
   (`script-src`, `connect-src`). Off by default and when incomplete or not https. Pages opened by a secret link carry no

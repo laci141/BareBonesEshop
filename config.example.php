@@ -268,6 +268,9 @@ return [
     'stripe_secret_key'      => '',
     'stripe_publishable_key' => '',
     'stripe_webhook_secret'  => '',
+    // 'metadata_app': this shop's own mark on its payments, different in every shop or application of one Stripe account
+    // (e.g. 'my-shop'). Events of the others are then ignored. Set it in all of them before the second one takes payments.
+    'stripe_checkout' => ['metadata_app' => ''],
 
     // GoPay (provider code gopay). Notifications need no secret: each one is verified by an
     // authenticated payment inquiry. Env PAY_GOPAY_* overrides these values.

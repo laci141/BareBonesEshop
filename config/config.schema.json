@@ -61,6 +61,7 @@
     "stripe_secret_key": {"type": "string", "x-secret": true},
     "stripe_publishable_key": {"type": "string"},
     "stripe_webhook_secret": {"type": "string", "x-secret": true},
+    "stripe_checkout": {"type": "object", "properties": {"metadata_app": {"type": "string", "maxLength": 100}}, "additionalProperties": false},
     "gopay_goid": {"type": "string"},
     "gopay_client_id": {"type": "string"},
     "gopay_client_secret": {"type": "string", "x-secret": true},

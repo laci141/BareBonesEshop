@@ -1236,6 +1236,11 @@ function apiWebhookStripe(): array {
     if ($claim === 'done') return ['status' => 'already_processed'];
 
     try {
+        $object = is_array($event['data']['object'] ?? null) ? $event['data']['object'] : [];
+        if (StripeEventOwner::foreign((string)$event['type'], $object, StripePayment::marker($cfg))) {
+            Idempotency::complete($eventKey);
+            return ['status' => 'ignored'];
+        }
         $resolvedStore = match($event['type']) {
             'checkout.session.completed',
             'checkout.session.async_payment_succeeded' => onPaymentCompleted($event['data']['object'] ?? []),
@@ -1537,6 +1542,13 @@ function onAsyncPaymentFailed(array $session): ?string {
 function applyStripeAsyncPaymentFailed(array $session, string $sessionId, int $orderId): void {
     $order = Orders::byId($orderId);
     if (!$order || !in_array((string)($order['payment_status'] ?? ''), ['pending', 'authorized'], true)) return;
+    // A session the shop did not open, for another amount or currency: another application's order of the same number.
+    if (CheckoutSession::resolveOrderId($sessionId, 'stripe') !== $orderId
+        && ((int)($session['amount_total'] ?? $order['total']) !== (int)$order['total']
+            || strtolower((string)($session['currency'] ?? $order['currency'])) !== strtolower((string)$order['currency']))) {
+        Logger::phpLog("Stripe failed payment {$sessionId} does not match order #{$orderId}; ignored");
+        return;
+    }
     PaymentService::transitionPayment($orderId, 'failed', 'payment.failed', 0, 'stripe_async_failed_' . $sessionId,
         ['session_id' => $sessionId, 'payment_id' => (string)($session['payment_intent'] ?? '')]);
 }
