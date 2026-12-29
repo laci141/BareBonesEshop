@@ -345,6 +345,7 @@ final class OssThreshold
     public static function orderNet(PDO $db, array $order): int
     {
         $scenario = (string)($order['vat_scenario'] ?? '');
+        if (ManagedPayments::isManaged($order)) return 0; // sold by Stripe, not by this seller
         if (!in_array($scenario, [VatService::SCENARIO_OSS, VatService::SCENARIO_DOMESTIC_SUBTHRESH, VatService::SCENARIO_DOMESTIC, VatService::SCENARIO_EXPORT], true)) return 0;
         $store = self::storeConfig((string)($order['store_id'] ?? 'default'));
         [$goods, $digital] = self::distance($order, $scenario, self::sellerCountry((string)($order['store_id'] ?? 'default'), $store));

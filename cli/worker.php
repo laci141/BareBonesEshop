@@ -76,6 +76,7 @@ $handlers = [
     'digital_fulfill'   => [WorkerJobs::class, 'handleDigitalFulfill'],
     'digital_revoke'    => [WorkerJobs::class, 'handleDigitalRevoke'],
     'payment_link_send' => [WorkerJobs::class, 'handlePaymentLinkSend'],
+    CardCountry::JOB    => [CardCountry::class, 'handleJob'],
     'merchant_notify'   => [WorkerJobs::class, 'handleMerchantNotify'],
     'withdrawal_account_mail' => [WorkerJobs::class, 'handleWithdrawalAccountMail'],
     'withdrawal_received_mail' => [WorkerJobs::class, 'handleWithdrawalReceivedMail'],

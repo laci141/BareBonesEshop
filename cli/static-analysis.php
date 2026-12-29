@@ -267,6 +267,8 @@ $architectureBudgets = [
     // +1 coupling R48: the audit entry of a sent payment link stores the masked e-mail (AuditLogLabels::maskEmail).
     /* +7 lines, coupling +1 R66: the orders export needs orders.export and is audited (OrderExport::filters, AuditLog) */ 'src/Entrypoints/Admin/OrderOperations.php' => ['lines' => 98, 'functions' => 5, 'max_function_lines' => 32, 'coupling' => 12],
     // R65: the order's downloads card and "Deliver e-book" by hand (moved out of Orders.php, which is at its budget).
+    // 2026-12 Managed Payments: an order Stripe sold and the country of the card, under the payment method of the order detail.
+    'src/Entrypoints/Admin/OrderPaymentOrigin.php' => ['lines' => 14, 'functions' => 1, 'max_function_lines' => 12, 'coupling' => 4],
     'src/Entrypoints/Admin/OrderDigital.php' => ['lines' => 52, 'functions' => 2, 'max_function_lines' => 34, 'coupling' => 4],
     // 2026-12-28 operator: license keys of sold software - sources of a SKU, stock of ready-made keys, the order's licenses (LicenseKeys).
     'src/Entrypoints/Admin/Licenses.php' => ['lines' => 141, 'functions' => 8, 'max_function_lines' => 37, 'coupling' => 5],

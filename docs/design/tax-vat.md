@@ -51,6 +51,8 @@ The operator switches the flag manually once cross-border sales in the current y
 
 `stores.json[X].cross_border_pricing: "net"|"gross"` (R37, default `"net"`): a line taxed at another member state's VAT keeps the catalog price's net (the gross follows that rate) or its gross (the seller absorbs the difference). Shipping and payment fees keep their configured prices. With OSS off, the sale that passes the threshold (decided at the seller's own VAT) records an activation in `oss_threshold_activations` for its year.
 
+`stores.json[X].digital_export_zero_vat: true|false` (default false = a download sold outside the EU keeps the seller's VAT): the billing country is enough to sell a download-only order outside the EU without VAT, at the full catalog price. Monaco counts as France (art. 7 Directive 2006/112/EC), for the rate and the threshold.
+
 A counter as **read-only diagnostics** is available through `cli/oss-report.php --threshold-check` (in P1) — it informs, but does not switch the flag automatically.
 
 ### 3) VAT rates table — **`config/vat-rates.json`**

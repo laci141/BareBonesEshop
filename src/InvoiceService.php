@@ -72,6 +72,7 @@ final class InvoiceService
     /** True when the order may be invoiced: it reached a paid status and its payment did not fail or get cancelled. */
     public static function canIssue(array $order): bool
     {
+        if (ManagedPayments::isManaged($order)) return false; // Stripe is the seller and sends the tax document
         // R73 (review round 31, medium 5): and the shipped part of a cancelled order (its rest is credited on issue).
         if ((string)($order['status'] ?? '') === 'cancelled') {
             return (string)($order['payment_status'] ?? '') !== 'failed' && Fulfillment::isShippedPartOfCancelled($order);
