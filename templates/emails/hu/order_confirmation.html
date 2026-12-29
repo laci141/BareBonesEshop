@@ -36,6 +36,7 @@
 {{#if tracking_url}}<p>Csomag követése: <a href="{{tracking_url}}">{{tracking_url}}</a></p>{{/if}}
 <!-- R8 consumer information (Directive 2011/83/EU art. 8(7)); wording for lawyer review. -->
 <h3>Eladó</h3>
+{{#if sold_by_stripe}}<p>A rendelés eladója a Stripe, amely az e-mailekben és a bankkártya-kivonaton Link néven szerepel. Az adóbizonylatot a Stripe (Link) küldi el Önnek. Kérdéseivel és támogatásért forduljon hozzánk:</p>{{/if}}
 <p>{{seller_name}}, {{seller_address}}{{#if seller_ids}}<br>{{/if}}{{#if seller_ico}}Cégjegyzékszám: {{seller_ico}}{{/if}}{{seller_dic_sep}}{{#if seller_dic}}Adószám: {{seller_dic}}{{/if}}{{seller_ic_dph_sep}}{{#if seller_ic_dph}}Közösségi adószám: {{seller_ic_dph}}{{/if}}<br>{{seller_email}} {{seller_phone}}<br>{{seller_register_note}}</p>
 <h3>Elállási jog</h3>
 {{#if business_purchase}}<p>Ez a rendelés vállalkozás részére történt vásárlás (a számlázási adatokban cégnév, cégjegyzékszám vagy adószám szerepel). A fogyasztót megillető 14 napos törvényes elállási jog és a szállítási költség visszatérítése nem vonatkozik rá.</p>{{else}}

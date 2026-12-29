@@ -38,10 +38,13 @@ final class ManagedPayments
         return ['items' => $items, 'is_all_digital' => $digital] + $payment;
     }
 
-    /** The confirmation of an order Stripe sells must not look like a tax document: the shop's tax numbers stay out of it. */
+    /**
+     * The confirmation of an order Stripe sells names Stripe as the seller and the shop as the support contact. It must not
+     * look like a tax document: the shop's tax numbers stay out of it.
+     */
     public static function mailVars(array $order): array
     {
-        return self::isManaged($order) ? ['seller_dic_sep' => '', 'seller_dic' => '', 'seller_ic_dph_sep' => '', 'seller_ic_dph' => ''] : [];
+        return self::isManaged($order) ? ['sold_by_stripe' => '1', 'seller_dic_sep' => '', 'seller_dic' => '', 'seller_ic_dph_sep' => '', 'seller_ic_dph' => ''] : [];
     }
 
     /** Keep the mode the order's payment session was opened in; '' (a gateway without modes) changes nothing. */

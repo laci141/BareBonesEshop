@@ -36,6 +36,7 @@
 {{#if tracking_url}}<p>Seguimiento del envío: <a href="{{tracking_url}}">{{tracking_url}}</a></p>{{/if}}
 <!-- R8 consumer information (Directive 2011/83/EU art. 8(7)); wording for lawyer review. -->
 <h3>Vendedor</h3>
+{{#if sold_by_stripe}}<p>El vendedor de este pedido es Stripe, que aparece como Link en los correos y en el extracto de su tarjeta. Stripe (Link) le enviará el documento fiscal. Para preguntas y asistencia, contacte con nosotros:</p>{{/if}}
 <p>{{seller_name}}, {{seller_address}}{{#if seller_ids}}<br>{{/if}}{{#if seller_ico}}Registro: {{seller_ico}}{{/if}}{{seller_dic_sep}}{{#if seller_dic}}NIF: {{seller_dic}}{{/if}}{{seller_ic_dph_sep}}{{#if seller_ic_dph}}NIF-IVA: {{seller_ic_dph}}{{/if}}<br>{{seller_email}} {{seller_phone}}<br>{{seller_register_note}}</p>
 <h3>Derecho de desistimiento</h3>
 {{#if business_purchase}}<p>Este pedido es una compra para una empresa (los datos de facturación indican una empresa, un número de registro o un NIF-IVA). El derecho legal de desistimiento de 14 días del consumidor y el reembolso de los gastos de entrega no se aplican.</p>{{else}}

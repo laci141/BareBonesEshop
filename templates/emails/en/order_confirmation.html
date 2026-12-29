@@ -36,6 +36,7 @@
 {{#if tracking_url}}<p>Track shipment: <a href="{{tracking_url}}">{{tracking_url}}</a></p>{{/if}}
 <!-- R8 consumer information (Directive 2011/83/EU art. 8(7)); wording for lawyer review. -->
 <h3>Seller</h3>
+{{#if sold_by_stripe}}<p>The seller of this order is Stripe, shown as Link in e-mails and on your card statement. Stripe (Link) sends you the tax document. For questions and support, contact us:</p>{{/if}}
 <p>{{seller_name}}, {{seller_address}}{{#if seller_ids}}<br>{{/if}}{{#if seller_ico}}Company ID: {{seller_ico}}{{/if}}{{seller_dic_sep}}{{#if seller_dic}}Tax ID: {{seller_dic}}{{/if}}{{seller_ic_dph_sep}}{{#if seller_ic_dph}}VAT ID: {{seller_ic_dph}}{{/if}}<br>{{seller_email}} {{seller_phone}}<br>{{seller_register_note}}</p>
 <h3>Right of withdrawal</h3>
 {{#if business_purchase}}<p>This order is a business purchase (the billing details name a company, a company number or a VAT ID). The consumer's statutory 14-day right of withdrawal and the refund of the delivery costs do not apply to it.</p>{{else}}

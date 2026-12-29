@@ -50,6 +50,7 @@ class EmailTemplates {
         'rma_number' => 'RMA-123-A1B2C3', 'has_iban' => true, 'iban_masked' => 'SK31 **** 7541', 'goods_back' => false, // R68
         'iban_url' => 'https://shop.example.com/?page=refund-account&t=sample', 'cash_on_delivery' => false, // R69
         'business_purchase' => false, 'partial_withdrawal' => false, // R70
+        'sold_by_stripe' => false,
     ];
 
     /** Template names that have a default HTML file in any locale. */

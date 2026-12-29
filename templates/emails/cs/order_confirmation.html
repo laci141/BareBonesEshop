@@ -36,6 +36,7 @@
 {{#if tracking_url}}<p>Sledovat zásilku: <a href="{{tracking_url}}">{{tracking_url}}</a></p>{{/if}}
 <!-- R8 consumer information (Directive 2011/83/EU art. 8(7)); wording for lawyer review. -->
 <h3>Prodávající</h3>
+{{#if sold_by_stripe}}<p>Prodejcem této objednávky je Stripe, který v e-mailech a na výpisu z karty vystupuje pod názvem Link. Daňový doklad vám pošle Stripe (Link). S dotazy a podporou se obraťte na nás:</p>{{/if}}
 <p>{{seller_name}}, {{seller_address}}{{#if seller_ids}}<br>{{/if}}{{#if seller_ico}}IČO: {{seller_ico}}{{/if}}{{seller_dic_sep}}{{#if seller_dic}}DIČ: {{seller_dic}}{{/if}}{{seller_ic_dph_sep}}{{#if seller_ic_dph}}DIČ pro DPH: {{seller_ic_dph}}{{/if}}<br>{{seller_email}} {{seller_phone}}<br>{{seller_register_note}}</p>
 <h3>Odstoupení od smlouvy</h3>
 {{#if business_purchase}}<p>Tato objednávka je nákup pro firmu (ve fakturačních údajích je firma, IČO nebo DIČ). Zákonné právo spotřebitele odstoupit od smlouvy do 14 dnů ani vrácení nákladů na dodání se na ni nevztahují.</p>{{else}}
