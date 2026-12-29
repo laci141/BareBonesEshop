@@ -742,6 +742,13 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
   shop's payments; Stripe events of other applications of the account are ignored instead of settling an order of the
   same number or raising an incident. Payments started before the mark was set stay the shop's. Off by default: set a
   different mark in every shop. A failed delayed payment of another amount or currency no longer fails an order.
+- **Stripe Managed Payments by billing country (operator request).** `stripe_checkout.managed_payments` in config.php
+  leaves download-only orders of the named countries to Stripe as the seller: no invoice of the shop, not counted toward
+  the OSS threshold, marked in the order detail; a product without a Stripe tax code is refused. Off by default.
+- **Digital export without VAT (operator request).** `digital_export_zero_vat` in stores.json sells downloads outside the
+  EU without VAT at the full price on the billing country alone, with Monaco as France; the order detail shows the
+  country of the card and points out an EU card on such an order. Off by default. The names of 203 further countries are
+  known; the checkout still offers only the countries of the store's shipping zones.
 - **Visitor statistics without cookies (operator request).** `cookieless_analytics` in config.php (`script_url`,
   `website_id`) puts the script of e.g. Umami on every storefront page and its origin into the Content-Security-Policy
   (`script-src`, `connect-src`). Off by default and when incomplete or not https. Pages opened by a secret link carry no

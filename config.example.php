@@ -270,7 +270,15 @@ return [
     'stripe_webhook_secret'  => '',
     // 'metadata_app': this shop's own mark on its payments, different in every shop or application of one Stripe account
     // (e.g. 'my-shop'). Events of the others are then ignored. Set it in all of them before the second one takes payments.
-    'stripe_checkout' => ['metadata_app' => ''],
+    // 'managed_payments' (off by default): Stripe sells download-only orders billed in 'eligible_billing_countries' (e.g.
+    // ['GB', 'CH']; empty = every country but 'excluded_billing_countries'), taxes them and sends the tax document; the shop
+    // issues no invoice. Every product sold this way needs a Stripe tax code in 'tax_codes', or its payment is refused.
+    'stripe_checkout' => [
+        'metadata_app' => '',
+        'managed_payments' => ['enabled' => false, 'eligible_billing_countries' => [], 'excluded_billing_countries' => [],
+            'eligible_product_types' => ['downloadable'], 'tax_behavior' => 'inclusive'],
+        'tax_codes' => ['by_sku' => [], 'by_product_type' => [], 'default' => ''],
+    ],
 
     // GoPay (provider code gopay). Notifications need no secret: each one is verified by an
     // authenticated payment inquiry. Env PAY_GOPAY_* overrides these values.

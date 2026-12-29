@@ -11,8 +11,13 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
     private string $secretKey;
     private string $webhookSecret;
     private string $marker;
+    private array $checkout;
+
+    /** Managed Payments (Stripe is the seller) is a preview feature: its sessions need this API version. */
+    private const MANAGED_PAYMENTS_API_VERSION = '2026-03-25.preview';
 
     public function __construct(array $cfg) {
+        $this->checkout = is_array($cfg['stripe_checkout'] ?? null) ? $cfg['stripe_checkout'] : [];
         $this->secretKey = $cfg['stripe_secret_key'] ?? '';
         $this->webhookSecret = $cfg['stripe_webhook_secret'] ?? '';
         $this->marker = self::marker($cfg);
@@ -29,10 +34,11 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
 
     /**
      * Create a Stripe Checkout session.
-     * Returns ['url' => redirect_url, 'session_id' => id]
+     * Returns ['url' => redirect_url, 'session_id' => id], with Managed Payments switched on also 'checkout_mode'.
      */
     public function createSession(array $order): array {
-        $lineItems = $this->buildLineItems($order);
+        $managed = $this->managedPayments($order);
+        $lineItems = $managed ? $this->managedLineItems($order) : $this->buildLineItems($order);
 
         $params = [
             'mode' => 'payment',
@@ -44,6 +50,11 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
                 'financial_snapshot_id' => (string)($order['financial_snapshot_id'] ?? ''),
             ],
         ];
+        if ($managed) {
+            $params['managed_payments'] = ['enabled' => 'true'];
+            $params['billing_address_collection'] = 'required';
+            $params['metadata']['order_mode'] = ManagedPayments::MODE;
+        }
         if ($this->marker !== '') {
             $params['metadata']['app'] = $this->marker;
             // The PaymentIntent does not inherit the session's metadata; its charge copies the PaymentIntent's.
@@ -56,15 +67,80 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
             $params["line_items[{$i}][price_data][currency]"] = $line['price_data']['currency'];
             $params["line_items[{$i}][price_data][unit_amount]"] = $line['price_data']['unit_amount'];
             $params["line_items[{$i}][price_data][product_data][name]"] = $line['price_data']['product_data']['name'];
+            if ($managed) {
+                $params["line_items[{$i}][price_data][product_data][tax_code]"] = $line['price_data']['product_data']['tax_code'];
+                $params["line_items[{$i}][price_data][tax_behavior]"] = $this->managedConfig()['tax_behavior'] ?? 'inclusive';
+            }
             $params["line_items[{$i}][quantity]"] = $line['quantity'];
         }
 
-        $response = $this->apiCall('POST', '/v1/checkout/sessions', $params);
+        $response = $this->apiCall('POST', '/v1/checkout/sessions', $params, $managed ? ['Stripe-Version: ' . self::MANAGED_PAYMENTS_API_VERSION] : []);
 
         return [
             'url' => $response['url'] ?? '',
             'session_id' => $response['id'] ?? '',
-        ];
+        ] + (empty($this->managedConfig()['enabled']) ? [] : ['checkout_mode' => $managed ? ManagedPayments::MODE : 'standard']);
+    }
+
+    private function managedConfig(): array {
+        return is_array($this->checkout['managed_payments'] ?? null) ? $this->checkout['managed_payments'] : [];
+    }
+
+    /**
+     * Whether Stripe sells this order (Managed Payments): switched on, only downloads of an eligible type, billed in an
+     * eligible country. eligible_billing_countries names them; empty = every country not in excluded_billing_countries.
+     */
+    private function managedPayments(array $order): bool {
+        $config = $this->managedConfig();
+        if (empty($config['enabled']) || ($order['is_all_digital'] ?? null) !== true) return false;
+        $country = strtoupper(trim((string)($order['billing_country'] ?? '')));
+        if (!preg_match('/^[A-Z]{2}$/', $country)) return false;
+        $list = static fn(string $key, callable $case): array => array_values(array_filter(array_map(
+            static fn($value): string => $case(trim((string)$value)), is_array($config[$key] ?? null) ? $config[$key] : [])));
+        $eligible = $list('eligible_billing_countries', 'strtoupper');
+        if ($eligible ? !in_array($country, $eligible, true) : in_array($country, $list('excluded_billing_countries', 'strtoupper'), true)) return false;
+        $types = $list('eligible_product_types', 'strtolower');
+        foreach ($order['items'] ?? [] as $item) {
+            if ($types && !in_array(strtolower((string)($item['product_type'] ?? '')), $types, true)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Lines of a Managed Payments session: each with its tax code, by which Stripe taxes it, at what the buyer pays for it
+     * after discounts ('charged_total'). A line without a code, or lines that do not add up to the total, are refused: the
+     * standard session would silently make this shop the seller in a country it left to Stripe.
+     */
+    private function managedLineItems(array $order): array {
+        $currency = strtolower((string)($order['currency'] ?? 'eur'));
+        $lines = [];
+        $sum = 0;
+        foreach ($order['items'] ?? [] as $item) {
+            $quantity = max(1, (int)($item['quantity'] ?? 1));
+            $total = (int)($item['charged_total'] ?? (int)($item['unit_price'] ?? 0) * $quantity);
+            $sum += $total;
+            if ($total === 0) continue; // free with the order (a coupon, buy X get Y)
+            $sku = (string)($item['sku'] ?? '');
+            $code = $this->taxCode($item);
+            if ($code === '') throw new RuntimeException("Stripe Managed Payments: no tax code for product {$sku} (stripe_checkout.tax_codes)");
+            $name = (string)($item['name'] ?? 'Item');
+            $even = $total % $quantity === 0;
+            $lines[] = [
+                'price_data' => ['currency' => $currency, 'unit_amount' => $even ? intdiv($total, $quantity) : $total,
+                    'product_data' => ['name' => $even ? $name : $name . ' × ' . $quantity, 'tax_code' => $code]],
+                'quantity' => $even ? $quantity : 1,
+            ];
+        }
+        if ($lines === [] || $sum !== (int)($order['total'] ?? 0)) throw new RuntimeException('Stripe Managed Payments: the lines do not add up to the order total');
+        return $lines;
+    }
+
+    /** Stripe tax code of an order line: by SKU, else product type, else the default; '' = none. */
+    private function taxCode(array $item): string {
+        $codes = is_array($this->checkout['tax_codes'] ?? null) ? $this->checkout['tax_codes'] : [];
+        return trim((string)(($codes['by_sku'][(string)($item['sku'] ?? '')] ?? '')
+            ?: ($codes['by_product_type'][strtolower((string)($item['product_type'] ?? ''))] ?? '')
+            ?: ($codes['default'] ?? '')));
     }
 
     private function buildLineItems(array $order): array {
@@ -208,6 +284,13 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
         $response = $this->apiCall('GET', '/v1/checkout/sessions', ['payment_intent' => $paymentIntent, 'limit' => 1]);
         if (!isset($response['data']) || !is_array($response['data'])) throw new \RuntimeException('Stripe session list is incomplete');
         return is_array($response['data'][0] ?? null) ? $response['data'][0] : [];
+    }
+
+    /** Country that issued the card of a payment (ISO code), '' when it was not paid by a card or Stripe does not say. */
+    public function cardCountry(string $paymentIntent): string {
+        $charge = $this->apiCall('GET', '/v1/payment_intents/' . rawurlencode($paymentIntent), ['expand' => ['latest_charge']])['latest_charge'] ?? null;
+        $country = is_array($charge) ? strtoupper((string)($charge['payment_method_details']['card']['country'] ?? '')) : '';
+        return preg_match('/^[A-Z]{2}$/', $country) ? $country : '';
     }
 
     /** Expire an open Checkout Session or cancel an uncaptured PaymentIntent. */

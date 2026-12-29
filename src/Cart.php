@@ -379,6 +379,7 @@ class Cart {
             'is_b2b'                => (bool)($vatContext['customer_is_business']  ?? $vatContext['is_b2b']                ?? false),
             'customer_country_verified' => (bool)($vatContext['customer_country_verified'] ?? true),
             'digital_customer_country' => (string)($vatContext['digital_customer_country'] ?? ''),
+            'digital_export_zero_vat' => !empty($vatContext['digital_export_zero_vat']),
         ];
         $taxProvider = Adapters::tax((string)($vatContext['tax_provider'] ?? Adapters::defaultProviderCode('tax')));
         $scenario = $taxProvider::resolveScenario($vctx);
@@ -475,9 +476,12 @@ class Cart {
         return $summary;
     }
 
-    /** Reverse charge and export are zero-rated: the buyer pays the price without the seller's domestic VAT. */
+    /**
+     * Reverse charge and export are zero-rated: the buyer pays the price without the seller's domestic VAT. Not a digital
+     * export under digital_export_zero_vat ('keeps_price'): it is sold at the full list price.
+     */
     public static function chargesNetOfDomesticVat(array $scenario): bool {
-        return in_array((string)($scenario['scenario'] ?? ''), ['reverse_charge', 'export'], true);
+        return empty($scenario['keeps_price']) && in_array((string)($scenario['scenario'] ?? ''), ['reverse_charge', 'export'], true);
     }
 
     /**

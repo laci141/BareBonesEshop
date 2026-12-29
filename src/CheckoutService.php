@@ -156,7 +156,16 @@ class CheckoutService {
         // R35 (low): so is a business registered for VAT in the seller's state: a Slovak company's e-book next to goods
         // exported to the USA was zero-rated with them; it pays the seller's VAT.
         if ($vatIdValid && $vatIdOfSeller) $residence = $sellerCountry;
+        // Monaco is France for VAT (art. 7 Directive 2006/112/EC), never an export.
+        $digitalExport = $digitalOnly && !empty($store['digital_export_zero_vat']);
+        if ($digitalExport && VatService::vatTerritory($consumerResidence) !== $consumerResidence) {
+            if ($residence === $consumerResidence) $residence = VatService::vatTerritory($residence);
+            $consumerResidence = VatService::vatTerritory($consumerResidence);
+            // The evidence names the member state, so the order counts toward the OSS threshold (OssThreshold::distance()).
+            if ($residenceCheck['evidence'] !== []) $residenceCheck['evidence'] = ['decided' => $consumerResidence] + array_diff_key($residenceCheck['evidence'], ['declared' => true]);
+        }
         $context = [
+            'digital_export_zero_vat' => $digitalExport,
             'seller_country'        => $sellerCountry,
             'seller_vat_registered' => StoreSettings::vatRegistered($sellerLegal),
             // R39 (low): the VAT payer's OSS registration, whichever of its stores it was switched on in.

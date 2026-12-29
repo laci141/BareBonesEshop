@@ -3,6 +3,7 @@
 require_once __DIR__ . '/Shipments.php';
 require_once __DIR__ . '/ManualOrders.php';
 require_once __DIR__ . '/OrderDigital.php';
+require_once __DIR__ . '/OrderPaymentOrigin.php';
 require_once __DIR__ . '/RefundPayout.php';
 
 function pageSalesOverview(): void {
@@ -274,7 +275,7 @@ function pageOrder(): void {
             <p class="muted"><?= esc(I18n::t('admin.order.final_status')) ?></p>
             <?php endif; ?>
             <?php /* R57 (review round 22, UX S6): how it ships, in the admin's language */ if (($shippingLabel = ConsumerNotice::shippingMethod(['locale' => ''] + $order)) !== ''): ?><p class="muted" style="margin-top:.5rem" title="<?= esc((string)$order['shipping_method']) ?>" data-order-shipping><?= esc(I18n::t('admin.delivery_note.shipping_method')) ?>: <?= esc($shippingLabel) ?></p><?php endif; ?>
-            <p class="muted" style="margin-top:.5rem" title="<?= esc((string)($paymentSnapshot['code'] ?? $order['payment_method']) . (!empty($paymentSnapshot['provider']) ? ' · ' . (string)$paymentSnapshot['provider'] : '')) ?>"><?= esc(I18n::t('admin.order.payment_method')) ?>: <?= esc(PaymentService::adminLabel($order)) ?></p>
+            <p class="muted" style="margin-top:.5rem" title="<?= esc((string)($paymentSnapshot['code'] ?? $order['payment_method']) . (!empty($paymentSnapshot['provider']) ? ' · ' . (string)$paymentSnapshot['provider'] : '')) ?>"><?= esc(I18n::t('admin.order.payment_method')) ?>: <?= esc(PaymentService::adminLabel($order)) ?></p><?php renderOrderPaymentOrigin($order); ?>
             <?php if (OrderWorkflow::isUnpaidInvoicePurchase($order) && (string)$order['status'] === 'pending'): ?>
             <p class="muted" data-invoice-purchase-hint><?= esc(I18n::format('admin.order.invoice_purchase_hint', ['days' => InvoiceService::paymentTermsDays($order, [])])) ?></p>
             <?php endif; ?>

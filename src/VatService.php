@@ -83,6 +83,13 @@ class VatService implements TaxProvider
         return in_array($iso2, $cfg['eu_countries'] ?? [], true);
     }
 
+    /** The member state a country counts as for VAT: Monaco is France (art. 7 Directive 2006/112/EC); any other is itself. */
+    public static function vatTerritory(string $iso2): string
+    {
+        $iso2 = strtoupper(trim($iso2));
+        return $iso2 === 'MC' ? 'FR' : $iso2;
+    }
+
     /**
      * R50 (high 3): the values products.vat_class may hold — the four classes, the aliases (food, books, ...) and the
      * categories a country prices on its own (vat-rates.json). Admin, CSV import and API v1 accept only these.
@@ -267,8 +274,10 @@ class VatService implements TaxProvider
 
         // A country outside the EU only zero-rates the sale when something backs it: goods dispatched to an address
         // there. A declared country alone (digital-only order) keeps the seller's domestic VAT.
+        // Store setting digital_export_zero_vat: the billing country is enough for a digital-only order, at the full price.
         $countryVerified = (bool)($ctx['customer_country_verified'] ?? true);
-        if (!self::isEuCountry($cc) && !$countryVerified) {
+        $digitalExport = !$countryVerified && !empty($ctx['digital_export_zero_vat']);
+        if (!self::isEuCountry($cc) && !$countryVerified && !$digitalExport) {
             return [
                 'scenario'     => self::SCENARIO_DOMESTIC,
                 'vat_rate'     => null,
@@ -286,7 +295,7 @@ class VatService implements TaxProvider
                 'applies_vat'  => false,
                 'note_key'     => 'vat.export_note',
                 'rate_country' => $cc,
-            ];
+            ] + ($digitalExport ? ['keeps_price' => true] : []);
         }
 
         // Domestic (same country) — always seller's VAT applies

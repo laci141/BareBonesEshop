@@ -107,11 +107,11 @@ class ShippingService
         return $countries;
     }
 
-    /** A country's name in its own language ("Slovensko"); an unlisted code stays the code. */
+    /** A country's name in its own language ("Slovensko"), else in English (CountryNames); an unknown code stays the code. */
     public static function countryName(string $code): string
     {
         $code = strtoupper(trim($code));
-        return self::COUNTRY_NAMES[$code] ?? $code;
+        return self::COUNTRY_NAMES[$code] ?? CountryNames::EXTRA[$code] ?? $code;
     }
 
     /** A country's name on a document in $locale: English in English, otherwise the name in the country's own language. */
