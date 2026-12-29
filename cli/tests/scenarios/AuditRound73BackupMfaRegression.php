@@ -80,7 +80,8 @@ PHP, [$r73mBase . '/evil.tar']);
         return trim($r73mRun("echo (string)Db::get()->query(\"SELECT status FROM admin_accounts WHERE username='r73-evil'\")->fetchColumn();")[1]);
     };
 
-    $r73mServer = test_spawn_server([PHP_BINARY, '-S', "127.0.0.1:{$r73mPort}", 'router.php'],
+    // The bundle of an empty shop is about 2 MB, PHP's default upload limit.
+    $r73mServer = test_spawn_server([PHP_BINARY, '-d', 'upload_max_filesize=16M', '-d', 'post_max_size=32M', '-S', "127.0.0.1:{$r73mPort}", 'router.php'],
         [0 => ['pipe', 'r'], 1 => ['file', $r73mBase . '/server.log', 'a'], 2 => ['file', $r73mBase . '/server.log', 'a']], $r73mPipes, $r73mShop, $r73mEnv);
     for ($i = 0; $i < 100; $i++) {
         $r73mUp = @stream_socket_client("tcp://127.0.0.1:{$r73mPort}", $r73mErrno, $r73mErrstr, .1);
