@@ -49,7 +49,7 @@ final class DownloadLinks
         $db = Db::get();
         self::dropWhere('entitlement_id = ? AND expires_at < ?', [$id, $now]); // an entitlement has one link at a time (UNIQUE)
         $stock = $db->prepare('SELECT id, dir, link_file FROM ' . self::TABLE . ' WHERE asset_id = ? AND source = ? AND expires_at IS NULL ORDER BY id LIMIT 5');
-        $stock->execute([(int)$entitlement['asset_id'], self::source($path, $file)]);
+        $stock->execute([(int)$entitlement['asset_id'], self::source($path, $file, $entitlement)]);
         $until = $now + max(1, (int)(DigitalDelivery::config()['digital_download_link_minutes'] ?? 120)) * 60;
         if (($entitlement['expires_at'] ?? null) !== null) $until = min($until, (int)$entitlement['expires_at']);
         foreach ($stock->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -141,7 +141,7 @@ final class DownloadLinks
         foreach (Db::get()->query('SELECT id, storage_path, download_name FROM digital_assets WHERE active = 1')->fetchAll(PDO::FETCH_ASSOC) as $asset) {
             $path = DigitalDelivery::resolvedPath($asset);
             $file = $path === null ? null : self::linkName($path, $asset);
-            if ($path !== null && $file !== null) $files[(int)$asset['id']] = ['path' => $path, 'file' => $file, 'source' => self::source($path, $file)];
+            if ($path !== null && $file !== null) $files[(int)$asset['id']] = ['path' => $path, 'file' => $file, 'source' => self::source($path, $file, $asset)];
         }
         return $files;
     }
@@ -154,10 +154,13 @@ final class DownloadLinks
         return preg_match(self::FILE, $name) && !preg_match(self::SCRIPT, $name) && $name[0] !== '.' ? $name : null;
     }
 
-    /** Changes when the file is replaced or renamed: a link in stock would still hold the old one. */
-    private static function source(string $path, string $file): string
+    /**
+     * Changes when the file is replaced or renamed: a link in stock would still hold the old one. Uses the stored path, not
+     * the absolute one: the web server's PHP may see the same file under another absolute path than the worker.
+     */
+    private static function source(string $path, string $file, array $asset): string
     {
-        return hash('sha256', implode('|', [$path, (int)@filesize($path), (int)@filemtime($path), $file]));
+        return hash('sha256', implode('|', [(string)$asset['storage_path'], (int)@filesize($path), (int)@filemtime($path), $file]));
     }
 
     /** @param array{path:string, file:string, source:string} $file */

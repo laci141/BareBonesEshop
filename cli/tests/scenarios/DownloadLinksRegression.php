@@ -124,11 +124,12 @@ PHP);
     assert_equals([null, false, false, 2], [$dlkExpired, is_file($dlkRoot . '/shop' . $dlkFirst), $dlkOpen(1), (int)$dlkDb->query('SELECT COUNT(*) FROM digital_download_links WHERE expires_at IS NULL')->fetchColumn()],
         'Download links: an expired link is deleted and the download limit holds');
 
-    // 7. The entitlement's own end bounds the link.
+    // 7. The entitlement's own end bounds the link. The web server's PHP may name the file by another absolute path than the worker.
     $dlkGrant(7, 1, null);
     $dlkEnd = time() + 300;
     $dlkDb->exec("UPDATE digital_entitlements SET expires_at = {$dlkEnd} WHERE id = 7");
-    $dlkOpen(7);
+    $dlkOtherPath = DownloadLinks::open((array)$dlkResolve(7), $dlkRoot . '/assets/default/../default/kits.exe', 0);
+    assert_true(is_string($dlkOtherPath), 'Download links: the stock is found when the file has another absolute path in the web server\'s PHP');
     assert_equals($dlkEnd, (int)$dlkDb->query('SELECT expires_at FROM digital_download_links WHERE entitlement_id = 7')->fetchColumn(), 'Download links: a link never outlives its entitlement');
 
     // 8. A replaced file: links in stock hold the old one and are made again; one handed out stays as it was.
