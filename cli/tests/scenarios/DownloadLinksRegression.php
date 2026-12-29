@@ -141,6 +141,16 @@ PHP);
     assert_equals([strlen($dlkBytes) + 3, strlen($dlkBytes)], [(int)@filesize($dlkRoot . '/shop' . $dlkNew), (int)@filesize($dlkRoot . '/shop' . (string)$dlkSecond)],
         'Download links: after the file is replaced new downloads get the new one');
 
+    // Five links other customers took first must not hide the rest of the stock.
+    DigitalDelivery::setConfigForTesting(['digital_download_link_stock' => 7] + $dlkConfig);
+    DownloadLinks::maintain();
+    foreach ($dlkDb->query('SELECT dir, link_file FROM digital_download_links WHERE expires_at IS NULL ORDER BY id LIMIT 5')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        unlink("{$dlkRoot}/shop/download-links/{$row['dir']}/{$row['link_file']}");
+    }
+    $dlkGrant(9, 1, null);
+    assert_true(is_string($dlkOpen(9)), 'Download links: every link in stock is tried before PHP sends the file');
+    DigitalDelivery::setConfigForTesting($dlkConfig);
+
     // 9. A refund and turning the feature off delete the links; the sold file itself stays.
     $dlkDb->exec("UPDATE orders SET status = 'refunded', payment_status = 'refunded' WHERE id = 99001");
     DownloadLinks::maintain();

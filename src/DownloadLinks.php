@@ -48,11 +48,14 @@ final class DownloadLinks
 
         $db = Db::get();
         self::dropWhere('entitlement_id = ? AND expires_at < ?', [$id, $now]); // an entitlement has one link at a time (UNIQUE)
-        $stock = $db->prepare('SELECT id, dir, link_file FROM ' . self::TABLE . ' WHERE asset_id = ? AND source = ? AND expires_at IS NULL ORDER BY id LIMIT 5');
+        $stock = $db->prepare('SELECT id, dir, link_file FROM ' . self::TABLE . ' WHERE asset_id = ? AND source = ? AND expires_at IS NULL');
         $stock->execute([(int)$entitlement['asset_id'], self::source($path, $file, $entitlement)]);
         $until = $now + max(1, (int)(DigitalDelivery::config()['digital_download_link_minutes'] ?? 120)) * 60;
         if (($entitlement['expires_at'] ?? null) !== null) $until = min($until, (int)$entitlement['expires_at']);
-        foreach ($stock->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $free = $stock->fetchAll(PDO::FETCH_ASSOC);
+        shuffle($free); // customers clicking at the same time should not all reach for the same link
+        $failed = null;
+        foreach ($free as $row) {
             if (!is_file(self::path($row))) continue;
             $db->beginTransaction();
             try {
@@ -65,13 +68,16 @@ final class DownloadLinks
                 if ($db->inTransaction()) $db->rollBack();
                 // A second click at the same time took a link for this entitlement first (UNIQUE): use that one.
                 $live = self::live($id, $now);
-                if ($live === null) Logger::exception('download_links.claim_failed', $e);
-                return $live;
+                if ($live !== null) return $live;
+                $failed = $e; // a deadlock with another customer's click: the next link may work
+                continue;
             }
             if ($counted) return self::url($row);
             if ($taken) return false;
         }
-        return null;
+        $live = self::live($id, $now);
+        if ($live === null && $failed !== null) Logger::exception('download_links.claim_failed', $failed);
+        return $live;
     }
 
     /** The path of the entitlement's link that still works, or null. */
