@@ -42,7 +42,7 @@ if ($phase === 'setup') {
 }
 $config = ['app_url' => 'https://shop.example', 'stripe_secret_key' => 'sk_test_mpc', 'stripe_checkout' => $args['stripe'] ?? []] + (require AppConfig::path($root));
 (new ReflectionProperty(Security::class, 'cfg'))->setValue(null, $config);
-JobQueue::setDir($dir . '/jobs');
+JobQueue::setDir($dir . '/jobs-' . $driver); // order ids repeat across the drivers
 ini_set('session.use_cookies', '0');
 session_save_path($dir . '/sessions');
 session_start();
