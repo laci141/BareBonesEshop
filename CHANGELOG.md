@@ -727,9 +727,17 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
   changed; the shop keeps issuing its own invoices until a store is switched to "invoicing": "external".
 - **Migration** `20261228120000_license_keys` (operator request): adds the tables `license_sources`, `licenses`,
   `license_keys` and `license_counters` (license keys of sold software). Existing rows are not changed.
+- **Migration** `20261229130000_digital_download_links` (operator request): adds the table `digital_download_links`
+  (temporary links to large digital files). It stays empty until `digital_download_links` is turned on.
 
 ### Changes
 
+- **Large digital files sent by the web server (operator request).** `digital_download_links` in config.php, for hosting
+  that cuts a PHP response after a few minutes: the worker keeps temporary links to files from 50 MB up in
+  `<shop>/download-links/`, `download.php` checks the purchase, counts the download and redirects to one of them. While
+  it is valid (120 minutes) it works for whoever has it and is not counted again; a refund removes it within a minute of
+  the worker. Off by default; with no link ready PHP sends the file as before. Needs the worker from cron and the
+  updated `.htaccess` or `deploy/nginx.conf`.
 - **Several shops on one Stripe account (operator request).** `stripe_checkout.metadata_app` in config.php marks the
   shop's payments; Stripe events of other applications of the account are ignored instead of settling an order of the
   same number or raising an incident. Payments started before the mark was set stay the shop's. Off by default: set a

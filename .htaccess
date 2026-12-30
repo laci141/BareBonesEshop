@@ -37,6 +37,9 @@ RewriteRule (?:^|/)(?:php_)?error_log$ - [F,L,NC]
 # Uploaded content must never be dispatched through a PHP handler, nor through the type-map, send-as-is or image-map
 # handlers Debian/Ubuntu map by extension (AddHandler type-map var): m.var.jpg names its own Content-Type (R57).
 RewriteRule ^uploads/.*\.(?:php(?:[0-9]+|s)?|phtml?|phar|var|asis|i?map)(?:[./]|$) - [F,L,NC]
+# Temporary links to large digital files (src/DownloadLinks.php): only a file with a known type in a random directory.
+RewriteRule ^download-links/(?![0-9a-f]{64}/[A-Za-z0-9._-]+\.(?:zip|7z|rar|gz|exe|msi|dmg|pkg|iso|pdf|epub|mobi|mp3|wav|flac|mp4|mov)$) - [F,L,NC]
+RewriteRule ^download-links/.*\.(?:php(?:[0-9]+|s)?|phtml?|phar|cgi|pl|py|sh|var|asis|i?map)\. - [F,L,NC]
 # Nor theme files: themes hold no script.
 RewriteRule ^themes/.*\.(?:php(?:[0-9]+|s)?|phtml?|phar|var|asis)(?:[./]|$) - [F,L,NC]
 # The shop serves no type map, as-is or image-map file: those handlers are off for every name (needs the same
@@ -109,6 +112,12 @@ RewriteRule ^(.+)$ redirect.php?path=/$1 [QSA,L]
         Header always set Content-Security-Policy "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox"
         # Any upload, not only the extensions listed above: never a type sniffed from its bytes (R56).
         Header always set X-Content-Type-Options "nosniff"
+    </If>
+    <If "%{REQUEST_FILENAME} =~ m#/download-links/#">
+        Header always set Content-Disposition "attachment"
+        Header always set Cache-Control "no-store, private"
+        Header always set X-Content-Type-Options "nosniff"
+        Header always set X-Robots-Tag "noindex"
     </If>
 </IfModule>
 

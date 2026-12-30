@@ -58,6 +58,17 @@ $length = $size > 0 ? $end - $start + 1 : 0;
 // download already served (DigitalDelivery::beginTransfer()). Anything else is a new download: refused once spent.
 $transfer = null;
 if ($method !== 'HEAD') {
+    // A large file goes out through a temporary link the web server sends itself, when the shop has them (DownloadLinks).
+    $link = DownloadLinks::open($entitlement, $path, $start);
+    if ($link === false) {
+        http_response_code(403);
+        exit('Forbidden');
+    }
+    if ($link !== null) {
+        header('Cache-Control: no-store, no-cache, must-revalidate, private');
+        header('Location: ' . Template::baseUrl() . $link, true, 302);
+        exit;
+    }
     $transfer = DigitalDelivery::openTransfer($entitlement, $start, (int)$size);
     if ($transfer === null) {
         http_response_code(403);

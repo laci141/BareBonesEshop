@@ -125,7 +125,7 @@ class StoreContext {
         'api', 'product', 'category', 'page', 'wishlist', 'feeds', 'healthz', 'readyz', 'admin',
         'assets', 'uploads', 'themes', 'vendor', 'import', 'storage', 'db', 'jobs', 'logs', 'config', 'cli', 'src',
         'migrations', 'adapters', 'extensions', 'lang', 'demo', 'docs', 'forms', 'blocks', 'data', 'templates',
-        'releases', 'tests', 'deploy', 'cache', 'test-results', 'playwright-report', 'parity-report',
+        'releases', 'tests', 'deploy', 'cache', 'test-results', 'playwright-report', 'parity-report', 'download-links',
     ];
 
     /** True when the first segment of $prefix is a reserved shop path or a file/directory of the application root. */

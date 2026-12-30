@@ -316,6 +316,13 @@ return [
     // contains only a relative path such as ebooks/manual.pdf.
     // An interrupted download may resume (HTTP Range) for this long without counting another download.
     'digital_download_resume_minutes' => 30,
+    // true: Apache or nginx sends large digital files itself, through temporary links the worker (cron) prepares in
+    // <shop>/download-links/. For hosting that cuts long PHP responses. A link works for whoever has it until it expires.
+    // See docs/OPERATIONS_RUNBOOK.md, "Large digital files".
+    'digital_download_links' => false,
+    'digital_download_link_min_mb' => 50,   // smaller files are always sent by PHP
+    'digital_download_link_minutes' => 120, // a transfer already running when the link expires goes on
+    'digital_download_link_stock' => 10,    // links ready per file; with none left PHP sends the file
     // Kept with the other private runtime data (the Docker sample's private volume; created by setup.php apply).
     'digital_assets_base_dir' => dirname(__DIR__) . '/bareboneseshop-private/downloads',
 

@@ -7,7 +7,7 @@ require_once __DIR__ . '/cli-only.php';
  * jobs_dir, the default), `database` or `redis`. Before the job loop, every run also expires abandoned
  * unpaid orders, delivers the outbound-webhook outbox, sends due abandoned-cart reminders (when enabled), schedules the
  * daily retention cleanup, the daily backup and GDPR retention (ScheduledMaintenance) and the Packeta tracking poll
- * (when enabled), and runs the per-store low-stock digest,
+ * (when enabled), refills the temporary download links (when enabled), and runs the per-store low-stock digest,
  * backorder allocation and incident sweep.
  * Job handlers: src/WorkerJobs.php (a class, so this script declares no global function).
  * Usage: php cli/worker.php [--once] [--verbose]
@@ -163,6 +163,14 @@ try {
     if (OperationsTasks::enqueuePickupPointsIfDue() && $verbose) echo "Packeta pick-up point refresh queued\n";
 } catch (\Throwable $e) {
     Logger::exception('worker.packeta_points_failed', $e);
+}
+
+// Temporary links to large digital files (digital_download_links, off by default): expired ones go, the stock is refilled.
+try {
+    $downloadLinks = DownloadLinks::maintain();
+    if ($verbose && array_sum($downloadLinks) > 0) echo "Download links created: {$downloadLinks['created']}, removed: {$downloadLinks['removed']}\n";
+} catch (\Throwable $e) {
+    Logger::exception('worker.download_links_failed', $e);
 }
 
 // Optional daily low-stock digest (stock_alerts.digest_hour); claimed once per store and day,
