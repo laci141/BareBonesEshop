@@ -113,7 +113,8 @@ foreach ($args['cases'] as $label => $case) {
             foreach ($mine('card_country') as $payload) CardCountry::handleJob($payload);
             $mailer->sent = [];
             WorkerJobs::handleEmailSend(['template' => 'order_confirmation', 'to' => 'mpc@example.test', 'order_id' => (int)$order['id']], []);
-            $row['mail'] = ['sent' => count($mailer->sent), 'tax_number' => str_contains((string)($mailer->sent[0]['html'] ?? ''), 'SK2020202020')];
+            $row['mail'] = ['sent' => count($mailer->sent), 'tax_number' => str_contains((string)($mailer->sent[0]['html'] ?? ''), 'SK2020202020'),
+                'stripe_seller' => str_contains((string)($mailer->sent[0]['html'] ?? ''), 'Stripe (Link)')];
             $paid = Orders::byId((int)$order['id']);
             $row['card'] = CardCountry::of($paid);
             $row['mode_kept'] = ManagedPayments::isManaged($paid);
@@ -168,6 +169,11 @@ assert_equals(203, count(CountryNames::EXTRA), 'Managed Payments: names of the 2
 assert_equals([], array_intersect_key(CountryNames::EXTRA, (new ReflectionClassConstant(ShippingService::class, 'COUNTRY_NAMES'))->getValue()), 'Managed Payments: no country is named twice');
 assert_equals([], array_diff(array_keys(array_intersect_key(ShippingService::billingCountries(), CountryNames::EXTRA)), array_keys(ShippingService::destinationCountries())), 'Managed Payments: a named country is not offered for billing by itself');
 assert_equals(['Canada', 'Kosovo', 'Slovensko', 'ZZ'], array_map([ShippingService::class, 'countryName'], ['ca', 'XK', 'SK', 'ZZ']), 'Managed Payments: country names');
+foreach (['sk', 'cs', 'en', 'de', 'hu', 'pl', 'es'] as $mpcLocale) {
+    $mpcMails = array_map(static fn(string $stripe): string => MailService::render('order_confirmation', $mpcLocale, ['sold_by_stripe' => $stripe, 'seller_email' => 'shop@mpc.example'] + EmailTemplates::SAMPLE)['html'], ['1', '']);
+    assert_equals([true, true, false], [str_contains($mpcMails[0], 'Stripe (Link)'), str_contains($mpcMails[0], 'shop@mpc.example'), str_contains($mpcMails[1], 'Stripe')],
+        "Managed Payments: the {$mpcLocale} confirmation names Stripe as the seller and the shop as the contact, only when Stripe sells");
+}
 $mpcTargets = [];
 try {
     foreach (['sqlite', 'mysql'] as $mpcDriver) {
@@ -222,7 +228,7 @@ try {
             $mpcRow = $mpcR[$mpcLabel] ?? [];
             assert_equals([1, $mpcCard, $mpcIsManaged, $mpcPage], [$mpcRow['card_jobs'] ?? null, $mpcRow['card'] ?? null, $mpcRow['mode_kept'] ?? null, $mpcRow['page'] ?? null],
                 "Managed Payments {$mpcDriver}: {$mpcLabel}: card country kept and shown in the admin");
-            assert_equals(['sent' => 1, 'tax_number' => !$mpcIsManaged], $mpcRow['mail'] ?? null, "Managed Payments {$mpcDriver}: {$mpcLabel}: only the shop's own sale confirms with its VAT ID");
+            assert_equals(['sent' => 1, 'tax_number' => !$mpcIsManaged, 'stripe_seller' => $mpcIsManaged], $mpcRow['mail'] ?? null, "Managed Payments {$mpcDriver}: {$mpcLabel}: the confirmation carries the shop's VAT ID or names Stripe as the seller");
         }
 
         // A store without the new settings (aeon.sk): prices, VAT and what Stripe receives are as before.
@@ -238,7 +244,7 @@ try {
         assert_equals([[4900, 916, 'domestic', 'SK'], [4900, 916, 'domestic', 'SK'], [1, 'issued']], [$mpcMoney($mpcOld['US']), $mpcMoney($mpcOld['GB']), [$mpcOld['GB']['invoices'] ?? null, $mpcOld['GB']['manual'] ?? null]],
             "Managed Payments {$mpcDriver}: without the settings a download outside the EU keeps Slovak VAT and its invoice");
         $mpcRow = $mpcOld['US paid by a German card'] ?? [];
-        assert_equals([0, null, [false, false, false, true], ['sent' => 1, 'tax_number' => true]], [$mpcRow['card_jobs'] ?? null, $mpcRow['card'] ?? null, $mpcRow['page'] ?? null, $mpcRow['mail'] ?? null],
+        assert_equals([0, null, [false, false, false, true], ['sent' => 1, 'tax_number' => true, 'stripe_seller' => false]], [$mpcRow['card_jobs'] ?? null, $mpcRow['card'] ?? null, $mpcRow['page'] ?? null, $mpcRow['mail'] ?? null],
             "Managed Payments {$mpcDriver}: without the settings Stripe is not asked for the card and the admin page and e-mail stay");
     }
 } finally {

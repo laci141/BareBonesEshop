@@ -35,6 +35,7 @@
 {{#if bank_qr_note}}<p>{{bank_qr_note}}</p>{{/if}}
 <!-- R8 consumer information (Directive 2011/83/EU art. 8(7)); wording for lawyer review. -->
 <h3>Verkäufer</h3>
+{{#if sold_by_stripe}}<p>Verkäufer dieser Bestellung ist Stripe, in E-Mails und auf Ihrer Kartenabrechnung als Link bezeichnet. Den Steuerbeleg erhalten Sie von Stripe (Link). Bei Fragen und für Support wenden Sie sich an uns:</p>{{/if}}
 <p>{{seller_name}}, {{seller_address}}{{#if seller_ids}}<br>{{/if}}{{#if seller_ico}}Register: {{seller_ico}}{{/if}}{{seller_dic_sep}}{{#if seller_dic}}Steuernummer: {{seller_dic}}{{/if}}{{seller_ic_dph_sep}}{{#if seller_ic_dph}}USt-IdNr.: {{seller_ic_dph}}{{/if}}<br>{{seller_email}} {{seller_phone}}<br>{{seller_register_note}}</p>
 <h3>Widerrufsrecht</h3>
 {{#if business_purchase}}<p>Diese Bestellung ist ein Kauf für ein Unternehmen (die Rechnungsdaten nennen eine Firma, eine Registernummer oder eine USt-IdNr.). Das gesetzliche 14-tägige Widerrufsrecht für Verbraucher und die Erstattung der Lieferkosten gelten dafür nicht.</p>{{else}}
