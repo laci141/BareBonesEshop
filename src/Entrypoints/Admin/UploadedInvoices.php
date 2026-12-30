@@ -29,10 +29,10 @@ function adminStoreInvoicingField(array $store, string $storeId, ?array $draft):
 function renderUploadedInvoices(array $order): void {
     $id = (int)$order['id'];
     $rows = UploadedInvoices::forOrder($id);
-    $canEdit = Security::adminCan('orders.edit');
+    [$canEdit, $allowed] = [Security::adminCan('orders.edit'), UploadedInvoices::allowed($order)];
     ?>
     <div data-uploaded-invoices>
-    <p class="muted"><?= esc(I18n::t('admin.order.uploaded.hint')) ?></p>
+    <p class="muted"><?= esc(I18n::t($allowed ? 'admin.order.uploaded.hint' : 'admin.order.managed_payments_hint')) ?></p>
     <?php if ($rows): ?>
     <div class="table-scroll"><table>
         <tr><th><?= esc(I18n::t('admin.order.uploaded.number')) ?></th><th><?= esc(I18n::t('admin.order.uploaded.uploaded_at')) ?></th><th><?= esc(I18n::t('admin.th.status')) ?></th><th><?= esc(I18n::t('admin.th.actions')) ?></th></tr>
@@ -44,12 +44,12 @@ function renderUploadedInvoices(array $order): void {
                 <?php else: ?><span class="badge badge-pending" data-uploaded-unsent><?= esc(I18n::t('admin.order.uploaded.not_sent')) ?></span><?php endif; ?></td>
             <td class="btn-group">
                 <a class="btn btn-sm" href="admin.php?p=invoice_upload_pdf&amp;id=<?= (int)$row['id'] ?>" target="_blank" rel="noopener">PDF</a>
-                <?php if ($canEdit): ?>
+                <?php if ($canEdit && $allowed): ?>
                 <form method="post" action="admin.php?p=order&amp;id=<?= $id ?>&amp;action=invoice_upload_send" style="display:inline" data-uploaded-send>
                     <input type="hidden" name="csrf_token" value="<?= Security::csrfToken() ?>">
                     <input type="hidden" name="uploaded_id" value="<?= (int)$row['id'] ?>">
                     <button class="btn btn-sm<?= $sent ? '' : ' btn-primary' ?>" type="submit"><?= esc(I18n::t($sent ? 'admin.order.uploaded.resend' : 'admin.order.uploaded.send')) ?></button>
-                </form>
+                </form><?php endif; if ($canEdit): ?>
                 <form method="post" action="admin.php?p=order&amp;id=<?= $id ?>&amp;action=invoice_upload_delete" style="display:inline" data-uploaded-delete
                     onsubmit="return confirm(<?= esc(json_encode(I18n::t('admin.order.uploaded.delete_confirm'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)) ?>)">
                     <input type="hidden" name="csrf_token" value="<?= Security::csrfToken() ?>">
@@ -64,7 +64,7 @@ function renderUploadedInvoices(array $order): void {
     <?php else: ?>
     <p class="muted" data-uploaded-none><?= esc(I18n::t('admin.order.uploaded.none')) ?></p>
     <?php endif; ?>
-    <?php if ($canEdit): ?>
+    <?php if ($canEdit && $allowed): ?>
     <form method="post" action="admin.php?p=order&amp;id=<?= $id ?>&amp;action=invoice_upload" enctype="multipart/form-data" class="upload-box" data-uploaded-form>
         <input type="hidden" name="csrf_token" value="<?= Security::csrfToken() ?>">
         <div class="form-row"><label for="uploaded-number"><?= esc(I18n::t('admin.order.uploaded.number')) ?></label>
@@ -112,7 +112,7 @@ function handleOrderInvoiceUpload(): void {
     }
     $added = UploadedInvoices::add($orderId, (string)($_POST['invoice_number'] ?? ''), $tmp, (string)($file['name'] ?? ''), Security::adminUser());
     if (!$added['ok']) {
-        setFlash('err', I18n::t('admin.order.uploaded.err.' . $added['error']));
+        setFlash('err', I18n::t($added['error'] === 'managed' ? 'admin.order.managed_payments_hint' : 'admin.order.uploaded.err.' . $added['error']));
         uploadedInvoicesBack($orderId);
     }
     $row = $added['row'];

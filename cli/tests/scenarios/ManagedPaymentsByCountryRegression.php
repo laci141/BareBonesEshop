@@ -92,6 +92,13 @@ foreach ($args['cases'] as $label => $case) {
             ->execute([$case['vat_id'], substr($case['vat_id'], 0, 2), gmdate('Y-m-d H:i:s')]);
     }
     foreach ($case['skus'] as $sku => $quantity) Cart::add((int)$db->query('SELECT id FROM products WHERE sku = ' . $db->quote($sku))->fetchColumn(), null, $quantity);
+    // What the checkout page and the payment preview say about tax before the order exists.
+    $vat = CheckoutService::previewVatContext($case['country'], '', 'digital');
+    $_GET = ['country' => $case['country']];
+    $_SERVER['REQUEST_METHOD'] = 'GET';
+    $shown = [CheckoutService::residenceView($vat, $vat, [], '')['vat_reason'], apiPaymentMethods()['vat_id_notice'] ?? null, apiShippingRates()['vat_id_notice'] ?? null];
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_GET = [];
     $consents = [];
     foreach (CheckoutService::consentDefinitions($case['country'], Cart::enriched()['items']) as $key => $definition) {
         $consents[$key] = true;
@@ -99,7 +106,8 @@ foreach ($args['cases'] as $label => $case) {
     $result = CheckoutService::execute(['name' => 'MPC Buyer', 'email' => 'mpc@example.test', 'country' => $case['country'], 'payment_method' => 'mpc-card', 'consents' => $consents]
         + (isset($case['coupon']) ? ['coupon_code' => $case['coupon']] : []) + (isset($case['vat_id']) ? ['company' => 'MPC GmbH', 'vat_id' => $case['vat_id']] : []), $config);
     $order = isset($result['order_id']) ? Orders::byId((int)$result['order_id']) : null;
-    $row = ['error' => $result['error_code'] ?? $result['error'] ?? $result['payment_error_code'] ?? null, 'sent' => MpcStripe::$sent];
+    $row = ['error' => $result['error_code'] ?? $result['error'] ?? $result['payment_error_code'] ?? null, 'sent' => MpcStripe::$sent, 'shown' => array_map(static fn(?string $text): string => match ($text) {
+        I18n::t('checkout.vat_reason.managed_payments') => 'stripe', I18n::t('checkout.vat_reason.export') => 'export', '' => '', default => 'other' }, $shown)];
     if ($order) {
         $row += ['total' => (int)$order['total'], 'vat' => (int)$order['tax_amount'], 'scenario' => $order['vat_scenario'], 'oss_net' => (int)$order['oss_net'],
             'rate_country' => json_decode((string)$order['financial_snapshot'], true)['rate_country'] ?? null,
@@ -125,10 +133,15 @@ foreach ($args['cases'] as $label => $case) {
             $row['page'] = [str_contains($page, 'data-managed-payments'), str_contains($page, 'data-card-country>'), str_contains($page, 'data-card-country-review'), str_contains($page, 'action=invoice_issue')];
         } else $db->prepare("UPDATE orders SET status = 'paid', payment_status = 'paid' WHERE id = ?")->execute([(int)$order['id']]);
         $row['can_issue'] = InvoiceService::canIssue(Orders::byId((int)$order['id']));
+        // The upload by hand (a store with "invoicing": "external"): the empty file is refused only after the seller is checked.
+        $uploadOrder = Orders::byId((int)$order['id']);
+        ob_start();
+        renderUploadedInvoices($uploadOrder);
+        $row['upload'] = [UploadedInvoices::add((int)$order['id'], 'FV-1', $dir . '/none.pdf', 'none.pdf', 'mpc')['error'] ?? null, str_contains((string)ob_get_clean(), 'data-uploaded-form')];
         if (!empty($case['invoice'])) {
             WorkerJobs::handleInvoiceIssue(['order_id' => (int)$order['id']], []);
             $row['invoices'] = (int)$db->query('SELECT COUNT(*) FROM invoices WHERE order_id = ' . (int)$order['id'])->fetchColumn();
-            try { InvoiceService::issue((int)$order['id']); $row['manual'] = 'issued'; } catch (RuntimeException) { $row['manual'] = 'refused'; }
+            try { InvoiceService::issue((int)$order['id']); $row['manual'] = 'issued'; } catch (RuntimeException $e) { $row['manual'] = str_contains($e->getMessage(), 'sold by Stripe') ? 'refused' : $e->getMessage(); }
         }
         $db->prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?")->execute([(int)$order['id']]);
     }
@@ -200,6 +213,13 @@ try {
                 $mpcSent['params']['line_items[0][price_data][product_data][tax_code]'] ?? null, $mpcSent['params']['line_items[0][price_data][tax_behavior]'] ?? null, $mpcSent['headers'] ?? null],
                 "Managed Payments {$mpcDriver}: {$mpcCountry} session asks Stripe to sell, with the tax code and the price including tax");
         }
+        foreach (['US', 'BR', 'GB', 'JP'] as $mpcCountry) {
+            $mpcByStripe = in_array($mpcCountry, ['GB', 'JP'], true);
+            assert_equals($mpcByStripe ? ['stripe', 'stripe', 'stripe'] : ['export', '', ''], $mpcR[$mpcCountry]['shown'] ?? null,
+                "Managed Payments {$mpcDriver}: the checkout for {$mpcCountry} " . ($mpcByStripe ? 'names Stripe and the tax in the price' : 'says no VAT is charged') . ', and the previews tell the two apart');
+        }
+        assert_equals([['managed', false], ['managed', false], ['file', true], ['file', true]], [$mpcR['GB']['upload'] ?? null, $mpcR['JP']['upload'] ?? null, $mpcR['US']['upload'] ?? null, $mpcR['SK']['upload'] ?? null],
+            "Managed Payments {$mpcDriver}: no invoice can be uploaded to an order Stripe sells, one can to the shop's own");
         assert_equals([4900, 916, 'domestic', 'SK'], $mpcMoney($mpcR['SK']), "Managed Payments {$mpcDriver}: Slovakia pays Slovak VAT");
         assert_equals([4900, 916, 'domestic_subthreshold', 'SK'], $mpcMoney($mpcR['DE']), "Managed Payments {$mpcDriver}: Germany below the limit pays Slovak VAT");
         assert_equals([4900, 1042, 'oss', 'HU'], $mpcMoney($mpcR['HU after the limit']), "Managed Payments {$mpcDriver}: Hungary past the limit pays Hungarian VAT within the same price");
@@ -243,6 +263,7 @@ try {
         }
         assert_equals([[4900, 916, 'domestic', 'SK'], [4900, 916, 'domestic', 'SK'], [1, 'issued']], [$mpcMoney($mpcOld['US']), $mpcMoney($mpcOld['GB']), [$mpcOld['GB']['invoices'] ?? null, $mpcOld['GB']['manual'] ?? null]],
             "Managed Payments {$mpcDriver}: without the settings a download outside the EU keeps Slovak VAT and its invoice");
+        assert_equals([['file', true], false], [$mpcOld['GB']['upload'] ?? null, in_array('stripe', $mpcOld['GB']['shown'] ?? ['stripe'], true)], "Managed Payments {$mpcDriver}: without the settings nothing names Stripe and invoices can be uploaded");
         $mpcRow = $mpcOld['US paid by a German card'] ?? [];
         assert_equals([0, null, [false, false, false, true], ['sent' => 1, 'tax_number' => true, 'stripe_seller' => false]], [$mpcRow['card_jobs'] ?? null, $mpcRow['card'] ?? null, $mpcRow['page'] ?? null, $mpcRow['mail'] ?? null],
             "Managed Payments {$mpcDriver}: without the settings Stripe is not asked for the card and the admin page and e-mail stay");

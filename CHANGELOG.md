@@ -746,7 +746,8 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
   leaves download-only orders of the named countries to Stripe as the seller: no invoice of the shop, not counted toward
   the OSS threshold, marked in the order detail; a product without a Stripe tax code is refused. Its confirmation e-mail
   names Stripe (Link) as the seller and sender of the tax document and the shop as the support contact; an own version of
-  the e-mail saved in the admin needs `{{#if sold_by_stripe}}` added. Off by default.
+  the e-mail saved in the admin needs `{{#if sold_by_stripe}}` added. The checkout says so too instead of "No VAT: export
+  outside the EU", and no invoice PDF can be uploaded or mailed to such an order. Off by default.
 - **Digital export without VAT (operator request).** `digital_export_zero_vat` in stores.json sells downloads outside the
   EU without VAT at the full price on the billing country alone, with Monaco as France; the order detail shows the
   country of the card and points out an EU card on such an order. Off by default. The names of 203 further countries are

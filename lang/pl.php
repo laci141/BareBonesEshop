@@ -65,6 +65,7 @@ return array_replace(require __DIR__ . '/en.php', [
     'checkout.vat_reason.oss' => 'VAT kraju konsumenta (%s): sprzedaż na odległość w UE (OSS).',
     'checkout.vat_reason.reverse_charge' => 'Bez VAT: dostawa dla podatnika VAT z innego państwa członkowskiego (odwrotne obciążenie).',
     'checkout.vat_reason.export' => 'Bez VAT: eksport poza UE.',
+    'checkout.vat_reason.managed_payments' => 'Przy płatności online sprzedawcą jest Stripe (Link): cena zawiera już podatek Państwa kraju.',
     'checkout.vat_reason.digital' => 'Treści cyfrowe według kraju zamieszkania: %s.',
     'checkout.vat_reason.vat_id_holder' => 'Numer VAT jest zarejestrowany w VIES na inną nazwę firmy niż podana w zamówieniu, dlatego naliczany jest VAT. Podaj nazwę firmy tak, jak jest zarejestrowana.',
     'checkout.vat_reason.vat_id_unverified' => 'Nie udało się teraz zweryfikować numeru VAT w VIES, dlatego naliczany jest VAT. Aby zamówić bez VAT, spróbuj później.',

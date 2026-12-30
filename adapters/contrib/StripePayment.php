@@ -37,7 +37,7 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
      * Returns ['url' => redirect_url, 'session_id' => id], with Managed Payments switched on also 'checkout_mode'.
      */
     public function createSession(array $order): array {
-        $managed = $this->managedPayments($order);
+        $managed = ManagedPayments::sells($this->managedConfig(), $order);
         $lineItems = $managed ? $this->managedLineItems($order) : $this->buildLineItems($order);
 
         $params = [
@@ -84,26 +84,6 @@ class StripePayment implements IdempotentRefundAdapter, RefundLookupAdapter, Hos
 
     private function managedConfig(): array {
         return is_array($this->checkout['managed_payments'] ?? null) ? $this->checkout['managed_payments'] : [];
-    }
-
-    /**
-     * Whether Stripe sells this order (Managed Payments): switched on, only downloads of an eligible type, billed in an
-     * eligible country. eligible_billing_countries names them; empty = every country not in excluded_billing_countries.
-     */
-    private function managedPayments(array $order): bool {
-        $config = $this->managedConfig();
-        if (empty($config['enabled']) || ($order['is_all_digital'] ?? null) !== true) return false;
-        $country = strtoupper(trim((string)($order['billing_country'] ?? '')));
-        if (!preg_match('/^[A-Z]{2}$/', $country)) return false;
-        $list = static fn(string $key, callable $case): array => array_values(array_filter(array_map(
-            static fn($value): string => $case(trim((string)$value)), is_array($config[$key] ?? null) ? $config[$key] : [])));
-        $eligible = $list('eligible_billing_countries', 'strtoupper');
-        if ($eligible ? !in_array($country, $eligible, true) : in_array($country, $list('excluded_billing_countries', 'strtoupper'), true)) return false;
-        $types = $list('eligible_product_types', 'strtolower');
-        foreach ($order['items'] ?? [] as $item) {
-            if ($types && !in_array(strtolower((string)($item['product_type'] ?? '')), $types, true)) return false;
-        }
-        return true;
     }
 
     /**
