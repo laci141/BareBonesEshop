@@ -39,6 +39,8 @@ final class ManagedPayments
     /** Whether Stripe would sell the cart lines $items billed in $country (the checkout, before the order exists). */
     public static function sellsCart(array $items, bool $digitalOnly, string $country): bool
     {
+        // The updater's theme gate renders the checkout in a copy of the shop without config.php (ThemeUpgradeGate).
+        if (!is_file(dirname(__DIR__) . '/config.php')) return false;
         $config = Security::config()['stripe_checkout']['managed_payments'] ?? null;
         return $items !== [] && is_array($config) && self::sells($config, ['is_all_digital' => $digitalOnly, 'billing_country' => $country, 'items' => $items]);
     }
