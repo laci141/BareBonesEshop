@@ -129,6 +129,9 @@ final class InvoiceService
         if (!$order) {
             throw new \RuntimeException("Order #{$orderId} not found");
         }
+        if (ManagedPayments::isManaged($order)) {
+            throw new \RuntimeException("Order #{$orderId} is sold by Stripe (Managed Payments), which sends the tax document; no invoice is issued");
+        }
         if (!self::canIssue($order)) {
             throw new \RuntimeException("Order #{$orderId} is not paid (status {$order['status']}); no invoice is issued");
         }

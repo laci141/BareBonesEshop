@@ -65,6 +65,7 @@ return [
     'checkout.vat_reason.oss' => 'DPH krajiny spotrebiteľa (%s): predaj na diaľku v EÚ (OSS).',
     'checkout.vat_reason.reverse_charge' => 'Bez DPH: dodanie platiteľovi DPH v inom členskom štáte (prenesenie daňovej povinnosti).',
     'checkout.vat_reason.export' => 'Bez DPH: vývoz mimo EÚ.',
+    'checkout.vat_reason.managed_payments' => 'Pri platbe online je predajcom Stripe (Link): cena už obsahuje daň vašej krajiny.',
     'checkout.vat_reason.digital' => 'Elektronický obsah podľa krajiny bydliska: %s.',
     'checkout.vat_reason.vat_id_holder' => 'IČ DPH je vo VIES registrované na iný názov firmy, než je uvedený v objednávke, preto sa účtuje DPH. Uveďte názov firmy tak, ako je registrovaný.',
     'checkout.vat_reason.vat_id_unverified' => 'IČ DPH sa teraz nepodarilo overiť vo VIES, preto sa účtuje DPH. Pre objednávku bez DPH to skúste neskôr.',

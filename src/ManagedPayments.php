@@ -16,6 +16,36 @@ final class ManagedPayments
     }
 
     /**
+     * Whether Stripe sells this order ($config: stripe_checkout.managed_payments): switched on, only downloads of an
+     * eligible type, billed in an eligible country. eligible_billing_countries names them; empty = every country not in
+     * excluded_billing_countries. The gateway and the checkout page both decide by it.
+     */
+    public static function sells(array $config, array $order): bool
+    {
+        if (empty($config['enabled']) || ($order['is_all_digital'] ?? null) !== true) return false;
+        $country = strtoupper(trim((string)($order['billing_country'] ?? '')));
+        if (!preg_match('/^[A-Z]{2}$/', $country)) return false;
+        $list = static fn(string $key, callable $case): array => array_values(array_filter(array_map(
+            static fn($value): string => $case(trim((string)$value)), is_array($config[$key] ?? null) ? $config[$key] : [])));
+        $eligible = $list('eligible_billing_countries', 'strtoupper');
+        if ($eligible ? !in_array($country, $eligible, true) : in_array($country, $list('excluded_billing_countries', 'strtoupper'), true)) return false;
+        $types = $list('eligible_product_types', 'strtolower');
+        foreach ($order['items'] ?? [] as $item) {
+            if ($types && !in_array(strtolower((string)($item['product_type'] ?? '')), $types, true)) return false;
+        }
+        return true;
+    }
+
+    /** Whether Stripe would sell the cart lines $items billed in $country (the checkout, before the order exists). */
+    public static function sellsCart(array $items, bool $digitalOnly, string $country): bool
+    {
+        // The updater's theme gate renders the checkout in a copy of the shop without config.php (ThemeUpgradeGate).
+        if (!is_file(dirname(__DIR__) . '/config.php')) return false;
+        $config = Security::config()['stripe_checkout']['managed_payments'] ?? null;
+        return $items !== [] && is_array($config) && self::sells($config, ['is_all_digital' => $digitalOnly, 'billing_country' => $country, 'items' => $items]);
+    }
+
+    /**
      * What a gateway decides the mode by, added to the payment order of PaymentService::initiate(): the billing country,
      * whether everything ordered is a download, and each line's product type and price after discounts.
      */

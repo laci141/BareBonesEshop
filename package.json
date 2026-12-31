@@ -19,8 +19,8 @@
     "yaml": "2.9.1"
   },
   "overrides": {
-    "minimatch@^10": "11.0.10",
-    "minimatch@^11": "11.0.10",
+    "minimatch@^10": "11.0.31",
+    "minimatch@^11": "11.0.31",
     "@lhci/cli": {
       "chrome-launcher": "1.2.3"
     }

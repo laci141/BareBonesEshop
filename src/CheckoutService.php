@@ -98,7 +98,7 @@ class CheckoutService {
      * the result of an earlier check (an order being edited keeps the verification it was placed with).
      * R33: $billingCountry (the billing address, when the order is billed elsewhere) is where a download is supplied:
      * an e-service is taxed where the consumer lives or the business is established, not where a parcel goes.
-     * @return array{context: array, scenario: array, net: bool, vat_id_valid: bool, vat_id_status: ?string, vat_id_of_seller: bool, seller_country: string, tax_provider: string, oss_threshold: mixed, residence_choices: array, residence_required: bool}
+     * @return array{context: array, scenario: array, net: bool, vat_id_valid: bool, vat_id_status: ?string, vat_id_of_seller: bool, seller_country: string, tax_provider: string, oss_threshold: mixed, residence_choices: array, residence_required: bool, sold_by_stripe: bool}
      */
     public static function vatContext(string $country, string $vatId, string $shippingMethod, bool $verifyVatId = true, ?string $knownVatIdStatus = null, string $billingCountry = '', string $company = '', string $declaredResidence = '', string $ipCountry = '', bool $declarationDecided = false): array {
         $store = StoreContext::current()->config();
@@ -208,7 +208,8 @@ class CheckoutService {
         $scenario = Adapters::tax($taxProviderCode)::resolveScenario($context);
         return ['context' => $context, 'scenario' => $scenario, 'net' => Cart::chargesNetOfDomesticVat($scenario),
             'vat_id_valid' => $vatIdValid, 'vat_id_status' => $vatIdStatus, 'vat_id_of_seller' => $vatId !== '' && $vatIdOfSeller, 'seller_country' => $sellerCountry, 'tax_provider' => $taxProviderCode,
-            'oss_threshold' => $threshold, 'residence_choices' => $residenceCheck['choices'], 'residence_required' => $residenceCheck['required']];
+            'oss_threshold' => $threshold, 'residence_choices' => $residenceCheck['choices'], 'residence_required' => $residenceCheck['required'],
+            'sold_by_stripe' => ManagedPayments::sellsCart($vatGoods, $digitalOnly, $billingCountry !== '' ? $billingCountry : $country)];
     }
 
     /**
@@ -268,7 +269,8 @@ class CheckoutService {
         $declared = strtoupper(trim($declared));
         $context = (array)($shownVat['context'] ?? []);
         $scenario = (string)($shownVat['scenario']['scenario'] ?? '');
-        $reason = match ($scenario) {
+        // Stripe taxes what it sells in the buyer's country: the shop's own VAT scenario ("No VAT: export") is not what is paid.
+        $reason = !empty($vat['sold_by_stripe']) ? '' : match ($scenario) {
             VatService::SCENARIO_OSS => sprintf(I18n::t('checkout.vat_reason.oss'), $name((string)($shownVat['scenario']['rate_country'] ?? ''))),
             VatService::SCENARIO_REVERSE_CHARGE => I18n::t('checkout.vat_reason.reverse_charge'),
             VatService::SCENARIO_EXPORT => I18n::t('checkout.vat_reason.export'),
@@ -294,9 +296,11 @@ class CheckoutService {
     /**
      * The VAT ID's part of the VAT reason ('' when none). R66 (review round 26, medium 10): also returned by the quote
      * APIs, so the JavaScript checkout re-renders when it changes within the same scenario (a domestic IČ DPH VIES calls
-     * invalid stays domestic, and the warning was shown only after a full submit).
+     * invalid stays domestic, and the warning was shown only after a full submit). For a sale by Stripe (ManagedPayments)
+     * it says so instead, so a change between two export countries re-renders the checkout as well.
      */
     public static function vatIdNotice(array $vat, string $scenario): string {
+        if (!empty($vat['sold_by_stripe'])) return I18n::t('checkout.vat_reason.managed_payments');
         $status = (string)($vat['vat_id_status'] ?? '');
         $charged = in_array($scenario, [VatService::SCENARIO_OSS, VatService::SCENARIO_DOMESTIC, VatService::SCENARIO_DOMESTIC_SUBTHRESH], true);
         $parts = [];

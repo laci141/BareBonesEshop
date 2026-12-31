@@ -65,6 +65,7 @@ return [
     'checkout.vat_reason.oss' => 'VAT of the consumer\'s country (%s): EU distance sale (OSS).',
     'checkout.vat_reason.reverse_charge' => 'No VAT: supply to a business registered for VAT in another member state (reverse charge).',
     'checkout.vat_reason.export' => 'No VAT: export outside the EU.',
+    'checkout.vat_reason.managed_payments' => 'When you pay online, the seller is Stripe (Link): the price already includes your country\'s tax.',
     'checkout.vat_reason.digital' => 'Digital content by country of residence: %s.',
     'checkout.vat_reason.vat_id_holder' => 'The VAT ID is registered in VIES to another company name than the one in the order, so VAT is charged. Enter the company name as registered.',
     'checkout.vat_reason.vat_id_unverified' => 'The VAT ID could not be verified in VIES right now, so VAT is charged. Try again later to order without VAT.',

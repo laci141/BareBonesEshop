@@ -65,6 +65,7 @@ return array_replace(require __DIR__ . '/en.php', [
     'checkout.vat_reason.oss' => 'MwSt. des Verbraucherlandes (%s): EU-Fernverkauf (OSS).',
     'checkout.vat_reason.reverse_charge' => 'Ohne MwSt.: Lieferung an ein in einem anderen Mitgliedstaat registriertes Unternehmen (Reverse Charge).',
     'checkout.vat_reason.export' => 'Ohne MwSt.: Ausfuhr aus der EU.',
+    'checkout.vat_reason.managed_payments' => 'Bei Online-Zahlung ist Stripe (Link) der Verkäufer: Der Preis enthält bereits die Steuer Ihres Landes.',
     'checkout.vat_reason.digital' => 'Digitale Inhalte nach Wohnsitzland: %s.',
     'checkout.vat_reason.vat_id_holder' => 'Die USt-IdNr. ist in VIES auf einen anderen Firmennamen als den in der Bestellung registriert, daher wird USt berechnet. Geben Sie den Firmennamen wie registriert an.',
     'checkout.vat_reason.vat_id_unverified' => 'Die USt-IdNr. konnte gerade nicht in VIES geprüft werden, daher wird USt berechnet. Versuchen Sie es später erneut, um ohne USt zu bestellen.',

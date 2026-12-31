@@ -20,6 +20,12 @@ final class UploadedInvoices
         return ($storeConfig['invoicing'] ?? 'auto') === 'external';
     }
 
+    /** Whether the order takes an invoice of the merchant: not one Stripe sells, which sends its tax document (ManagedPayments). */
+    public static function allowed(array $order): bool
+    {
+        return !ManagedPayments::isManaged($order);
+    }
+
     /** @return list<array> the order's uploaded invoices, newest first */
     public static function forOrder(int $orderId): array
     {
@@ -48,10 +54,12 @@ final class UploadedInvoices
 
     /**
      * Stores the PDF at $tmpPath (already checked to be the request's upload) as the order's invoice $number.
-     * @return array{ok: bool, error?: string, row?: array} error: an admin.order.uploaded.err.* key suffix
+     * Refused ('managed') for an order that takes none (allowed()).
+     * @return array{ok: bool, error?: string, row?: array} error: an admin.order.uploaded.err.* key suffix, or 'managed'
      */
     public static function add(int $orderId, string $number, string $tmpPath, string $originalName, string $by): array
     {
+        if (!self::allowed(Orders::byId($orderId) ?? [])) return ['ok' => false, 'error' => 'managed'];
         $number = self::cleanNumber($number);
         if ($number === null) return ['ok' => false, 'error' => 'number'];
         if (!Db::tableExists('order_uploaded_invoices')) return ['ok' => false, 'error' => 'schema'];
@@ -100,6 +108,7 @@ final class UploadedInvoices
         $order = Orders::byId((int)$row['order_id']);
         $file = self::file($row);
         if ($order === null || $file === null) return ['status' => 'failed', 'adapter' => '', 'error' => $order === null ? 'order not found' : 'file missing'];
+        if (!self::allowed($order)) return ['status' => 'failed', 'adapter' => '', 'error' => I18n::t('admin.order.managed_payments_hint')];
         $locale = (string)($order['locale'] ?? '');
         $seller = ConsumerNotice::sellerLegal($order);
         $provider = MailService::providerCode($order, $fellBack);
