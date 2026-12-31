@@ -2,4 +2,5 @@
 <html lang="es"><body style="font-family:Arial,sans-serif">
 <h2>Reembolso realizado</h2>
 <p>{{#if sold_by_stripe}}Stripe (Link), el vendedor de este pedido, le ha reembolsado <strong>{{refund_amount}}</strong> por el pedido <strong>{{order_number}}</strong>.{{else}}Le hemos reembolsado <strong>{{refund_amount}}</strong> por el pedido <strong>{{order_number}}</strong>.{{/if}} Debería aparecer en su cuenta en unos pocos días hábiles.</p>
+{{#if license_ended}}<p>Con el reembolso del precio completo, la licencia finaliza. Desinstale el producto y elimine los archivos descargados.</p>{{/if}}
 </body></html>

@@ -2,4 +2,5 @@
 <html lang="cs"><body style="font-family:Arial,sans-serif">
 <h2>Vratka provedena</h2>
 <p>{{#if sold_by_stripe}}Stripe (Link), prodejce této objednávky, vám vrátil <strong>{{refund_amount}}</strong> za objednávku <strong>{{order_number}}</strong>.{{else}}Vrátili jsme vám <strong>{{refund_amount}}</strong> za objednávku <strong>{{order_number}}</strong>.{{/if}} Částka by se měla objevit na vašem účtu během několika pracovních dnů.</p>
+{{#if license_ended}}<p>Vrácením celé ceny licence zaniká. Produkt prosím odinstalujte a stažené soubory smažte.</p>{{/if}}
 </body></html>

@@ -115,6 +115,8 @@ final class WorkerJobs
                     }
                     $refundAmount = (int)($payload['refund_amount'] ?? 0);
                     $vars['refund_amount'] = I18n::price($refundAmount > 0 ? $refundAmount : PaymentService::refundedAmount((int)$orderId), $currency);
+                    // Downloads refunded in full: their license ends (digital_revoke stops the downloads and the keys).
+                    $vars['license_ended'] = Withdrawal::digitalOnly($order) && PaymentService::fullyRefunded($order);
                 }
                 if ($template === 'bank_transfer_reminder') {
                     // Paid or cancelled since the reminder was queued: nothing to remind of.

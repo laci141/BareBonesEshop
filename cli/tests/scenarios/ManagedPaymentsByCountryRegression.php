@@ -133,6 +133,15 @@ foreach ($args['cases'] as $label => $case) {
             Withdrawal::acknowledgeStatement($statement);
             $row['refund_mails'] = array_map(static fn(array $msg): bool => str_contains((string)$msg['html'], 'Stripe (Link)'), $mailer->sent);
             $row['withdrawal_digital'] = !str_contains((string)($mailer->sent[2]['html'] ?? 'goods'), 'goods') && !str_contains((string)($mailer->sent[2]['html'] ?? ''), 'tovar');
+            // The license ends with the last cent refunded, not with a part of the price.
+            $mailer->sent = [];
+            foreach (['part' => 100, 'rest' => (int)$order['total'] - 100] as $part => $amount) {
+                $db->prepare("INSERT INTO payment_transactions (store_id, order_id, provider, provider_ref, status, amount, currency, idempotency_key, raw_response) VALUES ('default', ?, 'stripe', ?, 'partially_refunded', ?, 'EUR', ?, '{}')")
+                    ->execute([(int)$order['id'], "re_mpc_{$part}", $amount, "mpc_{$part}_{$order['id']}"]);
+                WorkerJobs::handleEmailSend(['template' => 'refund_issued', 'to' => 'mpc@example.test', 'locale' => 'en', 'order_id' => (int)$order['id'], 'refund_amount' => $amount], []);
+            }
+            $db->prepare('DELETE FROM payment_transactions WHERE idempotency_key IN (?, ?)')->execute(["mpc_part_{$order['id']}", "mpc_rest_{$order['id']}"]);
+            $row['license_ended'] = array_map(static fn(array $msg): bool => str_contains((string)$msg['html'], 'the license has ended'), $mailer->sent);
             $paid = Orders::byId((int)$order['id']);
             $row['card'] = CardCountry::of($paid);
             $row['mode_kept'] = ManagedPayments::isManaged($paid);
@@ -271,6 +280,7 @@ try {
             $mpcRow = $mpcR[$mpcLabel] ?? [];
             assert_equals([1, $mpcCard, $mpcIsManaged, $mpcPage], [$mpcRow['card_jobs'] ?? null, $mpcRow['card'] ?? null, $mpcRow['mode_kept'] ?? null, $mpcRow['page'] ?? null],
                 "Managed Payments {$mpcDriver}: {$mpcLabel}: card country kept and shown in the admin");
+            assert_equals([false, true], $mpcRow['license_ended'] ?? null, "Managed Payments {$mpcDriver}: {$mpcLabel}: the refund e-mail ends the license only when the full price went back");
             assert_equals([array_fill(0, 3, $mpcIsManaged), true], [$mpcRow['refund_mails'] ?? null, $mpcRow['withdrawal_digital'] ?? null],
                 "Managed Payments {$mpcDriver}: {$mpcLabel}: cancellation, refund and withdrawal e-mails name who refunds and ask for no goods back");
             assert_equals(['sent' => 1, 'tax_number' => !$mpcIsManaged, 'stripe_seller' => $mpcIsManaged], $mpcRow['mail'] ?? null, "Managed Payments {$mpcDriver}: {$mpcLabel}: the confirmation carries the shop's VAT ID or names Stripe as the seller");

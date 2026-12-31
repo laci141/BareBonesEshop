@@ -2,4 +2,5 @@
 <html lang="pl"><body style="font-family:Arial,sans-serif">
 <h2>Zwrot zrealizowany</h2>
 <p>{{#if sold_by_stripe}}Stripe (Link), sprzedawca w tym zamówieniu, zwrócił <strong>{{refund_amount}}</strong> za zamówienie <strong>{{order_number}}</strong>.{{else}}Zwróciliśmy <strong>{{refund_amount}}</strong> za zamówienie <strong>{{order_number}}</strong>.{{/if}} Kwota powinna pojawić się na Twoim koncie w ciągu kilku dni roboczych.</p>
+{{#if license_ended}}<p>Wraz ze zwrotem pełnej ceny licencja wygasa. Prosimy odinstalować produkt i usunąć pobrane pliki.</p>{{/if}}
 </body></html>

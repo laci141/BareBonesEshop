@@ -2,4 +2,5 @@
 <html lang="hu"><body style="font-family:Arial,sans-serif">
 <h2>Visszatérítés teljesítve</h2>
 <p>{{#if sold_by_stripe}}A Stripe (Link), a rendelés eladója <strong>{{refund_amount}}</strong> összeget térített vissza a <strong>{{order_number}}</strong> rendelés után.{{else}}Visszatérítettünk <strong>{{refund_amount}}</strong> összeget a <strong>{{order_number}}</strong> rendelés után.{{/if}} Ez néhány banki napon belül megjelenik a számláján.</p>
+{{#if license_ended}}<p>A teljes ár visszatérítésével a licenc megszűnik. Kérjük, távolítsa el a terméket, és törölje a letöltött fájlokat.</p>{{/if}}
 </body></html>
