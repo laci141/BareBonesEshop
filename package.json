@@ -21,6 +21,7 @@
   "overrides": {
     "minimatch@^10": "11.0.31",
     "minimatch@^11": "11.0.31",
+    "glob@>=9.2.0 <15.0.14": "15.0.20",
     "@lhci/cli": {
       "chrome-launcher": "1.2.3"
     }
