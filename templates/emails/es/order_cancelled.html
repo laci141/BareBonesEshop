@@ -1,5 +1,5 @@
 <!doctype html>
 <html lang="es"><body style="font-family:Arial,sans-serif">
 <h2>Pedido cancelado</h2>
-<p>El pedido <strong>{{order_number}}</strong> ha sido cancelado. Si ya lo había pagado, estamos tramitando el reembolso.</p>
+<p>El pedido <strong>{{order_number}}</strong> ha sido cancelado. {{#if sold_by_stripe}}Si ya lo había pagado, Stripe (Link), el vendedor de este pedido, le devolverá el dinero por el mismo medio de pago.{{else}}Si ya lo había pagado, estamos tramitando el reembolso.{{/if}}</p>
 </body></html>

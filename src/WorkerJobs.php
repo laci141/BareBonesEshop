@@ -90,6 +90,7 @@ final class WorkerJobs
                         (string)($tracking['tracking_number'] ?? '') ?: ($parcelId === null ? (string)($order['tracking_number'] ?? '') : ''), null, $locale),
                 ]);
                 if ($template === 'order_confirmation') $vars = array_merge($vars, BankTransferInstructions::mailVars($order), ConsumerNotice::mailVars($order), ManagedPayments::mailVars($order), OrderAddress::mailVars($order, $locale));
+                if (in_array($template, ['order_cancelled', 'refund_issued'], true)) $vars = array_merge($vars, ManagedPayments::mailVars($order));
                 if ($template === 'refund_issued') {
                     // The refund just booked (partial, RMA credit note, by hand), not the order total; a legacy job names none.
                     $refundKey = (string)($payload['refund_key'] ?? '');

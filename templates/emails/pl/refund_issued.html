@@ -1,5 +1,5 @@
 <!doctype html>
 <html lang="pl"><body style="font-family:Arial,sans-serif">
 <h2>Zwrot zrealizowany</h2>
-<p>Zwróciliśmy <strong>{{refund_amount}}</strong> za zamówienie <strong>{{order_number}}</strong>. Kwota powinna pojawić się na Twoim koncie w ciągu kilku dni roboczych.</p>
+<p>{{#if sold_by_stripe}}Stripe (Link), sprzedawca w tym zamówieniu, zwrócił <strong>{{refund_amount}}</strong> za zamówienie <strong>{{order_number}}</strong>.{{else}}Zwróciliśmy <strong>{{refund_amount}}</strong> za zamówienie <strong>{{order_number}}</strong>.{{/if}} Kwota powinna pojawić się na Twoim koncie w ciągu kilku dni roboczych.</p>
 </body></html>

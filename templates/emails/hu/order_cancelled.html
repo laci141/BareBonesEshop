@@ -1,5 +1,5 @@
 <!doctype html>
 <html lang="hu"><body style="font-family:Arial,sans-serif">
 <h2>Rendelés törölve</h2>
-<p>A <strong>{{order_number}}</strong> rendelést töröltük. Ha már fizetett, a visszatérítés feldolgozás alatt áll.</p>
+<p>A <strong>{{order_number}}</strong> rendelést töröltük. {{#if sold_by_stripe}}Ha már fizetett, az összeget a Stripe (Link), a rendelés eladója téríti vissza ugyanazzal a fizetési móddal.{{else}}Ha már fizetett, a visszatérítés feldolgozás alatt áll.{{/if}}</p>
 </body></html>

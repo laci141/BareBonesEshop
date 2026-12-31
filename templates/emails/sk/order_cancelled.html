@@ -1,5 +1,5 @@
 <!doctype html>
 <html lang="sk"><body style="font-family:Arial,sans-serif">
 <h2>Objednávka zrušená</h2>
-<p>Objednávka <strong>{{order_number}}</strong> bola zrušená. Ak ste za ňu už zaplatili, vrátime vám prostriedky pôvodnou cestou.</p>
+<p>Objednávka <strong>{{order_number}}</strong> bola zrušená. {{#if sold_by_stripe}}Ak ste za ňu už zaplatili, peniaze vám pôvodnou cestou vráti Stripe (Link), predajca tejto objednávky.{{else}}Ak ste za ňu už zaplatili, vrátime vám prostriedky pôvodnou cestou.{{/if}}</p>
 </body></html>

@@ -144,6 +144,8 @@ final class ConsumerNotice {
             // R70 (review round 29, medium 6): a business purchase gets no withdrawal function, model form or delivery refund.
             // Set only for it, so a rendering without these variables still shows the consumer information.
             'business_purchase' => Withdrawal::businessPurchase($order) ? '1' : '',
+            // Nothing to receive or send back: the period runs from the contract.
+            'digital_only' => Withdrawal::digitalOnly($order) ? '1' : '',
         ];
     }
 

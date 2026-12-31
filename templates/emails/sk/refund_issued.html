@@ -1,5 +1,5 @@
 <!doctype html>
 <html lang="sk"><body style="font-family:Arial,sans-serif">
-<h2>Vrátili sme vám peniaze</h2>
-<p>Za objednávku <strong>{{order_number}}</strong> sme poslali späť <strong>{{refund_amount}}</strong>. Na účte by mali byť do niekoľkých bankových dní.</p>
+<h2>{{#if sold_by_stripe}}Peniaze vám boli vrátené{{else}}Vrátili sme vám peniaze{{/if}}</h2>
+<p>{{#if sold_by_stripe}}Za objednávku <strong>{{order_number}}</strong> vám Stripe (Link), predajca tejto objednávky, vrátil <strong>{{refund_amount}}</strong>.{{else}}Za objednávku <strong>{{order_number}}</strong> sme poslali späť <strong>{{refund_amount}}</strong>.{{/if}} Na účte by mali byť do niekoľkých bankových dní.</p>
 </body></html>
