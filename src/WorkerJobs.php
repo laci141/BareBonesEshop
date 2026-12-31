@@ -90,6 +90,7 @@ final class WorkerJobs
                         (string)($tracking['tracking_number'] ?? '') ?: ($parcelId === null ? (string)($order['tracking_number'] ?? '') : ''), null, $locale),
                 ]);
                 if ($template === 'order_confirmation') $vars = array_merge($vars, BankTransferInstructions::mailVars($order), ConsumerNotice::mailVars($order), ManagedPayments::mailVars($order), OrderAddress::mailVars($order, $locale));
+                if (in_array($template, ['order_cancelled', 'refund_issued'], true)) $vars = array_merge($vars, ManagedPayments::mailVars($order));
                 if ($template === 'refund_issued') {
                     // The refund just booked (partial, RMA credit note, by hand), not the order total; a legacy job names none.
                     $refundKey = (string)($payload['refund_key'] ?? '');
@@ -114,6 +115,8 @@ final class WorkerJobs
                     }
                     $refundAmount = (int)($payload['refund_amount'] ?? 0);
                     $vars['refund_amount'] = I18n::price($refundAmount > 0 ? $refundAmount : PaymentService::refundedAmount((int)$orderId), $currency);
+                    // Downloads refunded in full: their license ends (digital_revoke stops the downloads and the keys).
+                    $vars['license_ended'] = Withdrawal::digitalOnly($order) && PaymentService::fullyRefunded($order);
                 }
                 if ($template === 'bank_transfer_reminder') {
                     // Paid or cancelled since the reminder was queued: nothing to remind of.

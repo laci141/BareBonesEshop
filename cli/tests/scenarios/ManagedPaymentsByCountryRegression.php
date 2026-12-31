@@ -123,6 +123,25 @@ foreach ($args['cases'] as $label => $case) {
             WorkerJobs::handleEmailSend(['template' => 'order_confirmation', 'to' => 'mpc@example.test', 'order_id' => (int)$order['id']], []);
             $row['mail'] = ['sent' => count($mailer->sent), 'tax_number' => str_contains((string)($mailer->sent[0]['html'] ?? ''), 'SK2020202020'),
                 'stripe_seller' => str_contains((string)($mailer->sent[0]['html'] ?? ''), 'Stripe (Link)')];
+            // Who refunds: the cancellation, the refund and the acknowledged withdrawal of the same order.
+            $db->prepare("INSERT INTO withdrawal_requests (store_id, order_id, order_number, customer_name, customer_email, items, reason, received_at) VALUES ('default', ?, ?, 'MPC Buyer', 'mpc@example.test', ?, '', ?)")
+                ->execute([(int)$order['id'], $order['order_number'], json_encode(array_fill_keys(array_column(Orders::items((int)$order['id']), 'id'), 1)), gmdate('Y-m-d H:i:s')]);
+            $statement = (int)$db->lastInsertId();
+            $mailer->sent = [];
+            WorkerJobs::handleEmailSend(['template' => 'order_cancelled', 'to' => 'mpc@example.test', 'locale' => 'en', 'order_id' => (int)$order['id']], []);
+            WorkerJobs::handleEmailSend(['template' => 'refund_issued', 'to' => 'mpc@example.test', 'locale' => 'en', 'order_id' => (int)$order['id'], 'refund_amount' => 4900], []);
+            Withdrawal::acknowledgeStatement($statement);
+            $row['refund_mails'] = array_map(static fn(array $msg): bool => str_contains((string)$msg['html'], 'Stripe (Link)'), $mailer->sent);
+            $row['withdrawal_digital'] = !str_contains((string)($mailer->sent[2]['html'] ?? 'goods'), 'goods') && !str_contains((string)($mailer->sent[2]['html'] ?? ''), 'tovar');
+            // The license ends with the last cent refunded, not with a part of the price.
+            $mailer->sent = [];
+            foreach (['part' => 100, 'rest' => (int)$order['total'] - 100] as $part => $amount) {
+                $db->prepare("INSERT INTO payment_transactions (store_id, order_id, provider, provider_ref, status, amount, currency, idempotency_key, raw_response) VALUES ('default', ?, 'stripe', ?, 'partially_refunded', ?, 'EUR', ?, '{}')")
+                    ->execute([(int)$order['id'], "re_mpc_{$part}", $amount, "mpc_{$part}_{$order['id']}"]);
+                WorkerJobs::handleEmailSend(['template' => 'refund_issued', 'to' => 'mpc@example.test', 'locale' => 'en', 'order_id' => (int)$order['id'], 'refund_amount' => $amount], []);
+            }
+            $db->prepare('DELETE FROM payment_transactions WHERE idempotency_key IN (?, ?)')->execute(["mpc_part_{$order['id']}", "mpc_rest_{$order['id']}"]);
+            $row['license_ended'] = array_map(static fn(array $msg): bool => str_contains((string)$msg['html'], 'the license has ended'), $mailer->sent);
             $paid = Orders::byId((int)$order['id']);
             $row['card'] = CardCountry::of($paid);
             $row['mode_kept'] = ManagedPayments::isManaged($paid);
@@ -186,6 +205,19 @@ foreach (['sk', 'cs', 'en', 'de', 'hu', 'pl', 'es'] as $mpcLocale) {
     $mpcMails = array_map(static fn(string $stripe): string => MailService::render('order_confirmation', $mpcLocale, ['sold_by_stripe' => $stripe, 'seller_email' => 'shop@mpc.example'] + EmailTemplates::SAMPLE)['html'], ['1', '']);
     assert_equals([true, true, false], [str_contains($mpcMails[0], 'Stripe (Link)'), str_contains($mpcMails[0], 'shop@mpc.example'), str_contains($mpcMails[1], 'Stripe')],
         "Managed Payments: the {$mpcLocale} confirmation names Stripe as the seller and the shop as the contact, only when Stripe sells");
+    foreach (['order_cancelled', 'refund_issued', 'withdrawal_received'] as $mpcTemplate) {
+        $mpcMails = array_map(static fn(bool $stripe): string => MailService::render($mpcTemplate, $mpcLocale, ['sold_by_stripe' => $stripe, 'digital_only' => $stripe] + EmailTemplates::SAMPLE)['html'], [true, false]);
+        assert_equals([true, false, false], [str_contains($mpcMails[0], 'Stripe (Link)'), str_contains($mpcMails[1], 'Stripe'), str_contains($mpcMails[0] . $mpcMails[1], '{{')],
+            "Managed Payments: the {$mpcLocale} {$mpcTemplate} names Stripe only when Stripe sells");
+    }
+    // Downloads: no goods to receive or send back, whoever sells them; an order with goods keeps its text.
+    $mpcGoods = '~tovar|zboží|goods|Ware\b|Waren\b|towar|\báru|gastos de entrega~u';
+    foreach (['order_confirmation' => '~\{\{withdrawal_days\}\}~', 'withdrawal_received' => '~partial_withdrawal~'] as $mpcTemplate => $mpcLine) {
+        $mpcSource = array_values(preg_grep($mpcLine, explode("\n", (string)EmailTemplates::fileSource($mpcTemplate, $mpcLocale)['html'])))[0] ?? '';
+        $mpcTexts = array_map(static fn(bool $digital): string => MailService::renderString($mpcSource, ['digital_only' => $digital] + EmailTemplates::SAMPLE), [true, false]);
+        assert_equals([0, 1, true], [preg_match($mpcGoods, $mpcTexts[0]), preg_match($mpcGoods, $mpcTexts[1]), str_contains($mpcTexts[0], '14')],
+            "Managed Payments: the {$mpcLocale} {$mpcTemplate} of downloads asks for no goods back");
+    }
 }
 $mpcTargets = [];
 try {
@@ -248,6 +280,9 @@ try {
             $mpcRow = $mpcR[$mpcLabel] ?? [];
             assert_equals([1, $mpcCard, $mpcIsManaged, $mpcPage], [$mpcRow['card_jobs'] ?? null, $mpcRow['card'] ?? null, $mpcRow['mode_kept'] ?? null, $mpcRow['page'] ?? null],
                 "Managed Payments {$mpcDriver}: {$mpcLabel}: card country kept and shown in the admin");
+            assert_equals([false, true], $mpcRow['license_ended'] ?? null, "Managed Payments {$mpcDriver}: {$mpcLabel}: the refund e-mail ends the license only when the full price went back");
+            assert_equals([array_fill(0, 3, $mpcIsManaged), true], [$mpcRow['refund_mails'] ?? null, $mpcRow['withdrawal_digital'] ?? null],
+                "Managed Payments {$mpcDriver}: {$mpcLabel}: cancellation, refund and withdrawal e-mails name who refunds and ask for no goods back");
             assert_equals(['sent' => 1, 'tax_number' => !$mpcIsManaged, 'stripe_seller' => $mpcIsManaged], $mpcRow['mail'] ?? null, "Managed Payments {$mpcDriver}: {$mpcLabel}: the confirmation carries the shop's VAT ID or names Stripe as the seller");
         }
 

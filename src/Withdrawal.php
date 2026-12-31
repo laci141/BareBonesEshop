@@ -655,6 +655,8 @@ class Withdrawal {
             // R70 (review round 29, low): the delivery is refunded only when all goods are withdrawn from
             // (InvoiceService::withdrawnDeliveryLine()); a partial withdrawal is not promised it.
             'partial_withdrawal' => self::partialWithdrawal($order),
+            'digital_only' => self::digitalOnly($order),
+            'sold_by_stripe' => ManagedPayments::isManaged($order),
             'seller_name' => (string)($seller['name'] ?? ''),
             'seller_email' => (string)($seller['email'] ?? ''),
         ], (int)$order['id'], [], $provider);

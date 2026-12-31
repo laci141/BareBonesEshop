@@ -1783,6 +1783,12 @@ class PaymentService {
         });
     }
 
+    /** Whether everything the order charged went back to the customer, by the provider or by hand. */
+    public static function fullyRefunded(array $order): bool {
+        $charged = self::chargedTotal($order);
+        return $charged > 0 && self::refundedAmount((int)$order['id']) + self::offLedgerCredits($order) >= $charged;
+    }
+
     /** Whether the ledger holds the refund row a refund mail announces (it was committed). */
     public static function refundBooked(int $orderId, string $ledgerKey): bool {
         $stmt = Db::get()->prepare("SELECT 1 FROM payment_transactions WHERE order_id = :order AND store_id = :store AND idempotency_key = :key

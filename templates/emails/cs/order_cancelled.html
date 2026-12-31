@@ -1,5 +1,5 @@
 <!doctype html>
 <html lang="cs"><body style="font-family:Arial,sans-serif">
 <h2>Objednávka zrušena</h2>
-<p>Objednávka <strong>{{order_number}}</strong> byla zrušena. Pokud jste již zaplatili, vratka je zpracovávána.</p>
+<p>Objednávka <strong>{{order_number}}</strong> byla zrušena. {{#if sold_by_stripe}}Pokud jste již zaplatili, peníze vám původní cestou vrátí Stripe (Link), prodejce této objednávky.{{else}}Pokud jste již zaplatili, vratka je zpracovávána.{{/if}}</p>
 </body></html>

@@ -69,8 +69,8 @@ final class ManagedPayments
     }
 
     /**
-     * The confirmation of an order Stripe sells names Stripe as the seller and the shop as the support contact. It must not
-     * look like a tax document: the shop's tax numbers stay out of it.
+     * The e-mails of an order Stripe sells name Stripe as the seller, who also refunds it, and the shop as the support
+     * contact. They must not look like a tax document: the shop's tax numbers stay out of them.
      */
     public static function mailVars(array $order): array
     {
