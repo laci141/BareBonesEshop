@@ -739,6 +739,11 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
   filled these in will see its titles in search engines change. `/sitemap.xml` leaves out a category without an active
   product of its own or of a subcategory. Search by relevance lists a product named exactly as the query first, and "F#"
   or "C++" finds only products with that text (was: every word starting with the letter).
+- **Countries are named in the language of the page.** The checkout, the addresses in the account, the order, e-mails and
+  the admin, newly generated delivery notes and invoices say "Chorvátsko" in Slovak and "Kroatien" in German, sorted by
+  that language's alphabet. Until now most European countries were in their own language ("Hrvatska", "Ελλάδα") and the
+  others in English ("Chad") on the same list. Which countries a shop offers does not change. The names are in
+  `lang/countries/<locale>.php`; a language without that file uses English.
 - **Static pages in the sitemap (request of the guitar.sk shop).** `sitemap_extra` in config.php lists local paths of pages next to
   the shop that are not CMS pages (`['/demo/']`); `/sitemap.xml` has each once, without language versions. Empty by
   default; an entry that is not a plain local path is left out.

@@ -450,9 +450,9 @@ try {
         'R65 lows categories: the promotion form takes its category options from CatalogScope::categoryLabels()');
 
     I18n::setLocale('sk');
-    $r65lSorted = array_values(ShippingService::sortedByName(['AT' => 'Österreich', 'CZ' => 'Česko', 'DE' => 'Deutschland', 'HU' => 'Magyarország', 'PL' => 'Polska', 'SK' => 'Slovensko']));
-    assert_equals(['Česko', 'Deutschland', 'Magyarország', 'Österreich', 'Polska', 'Slovensko'], $r65lSorted,
-        'R65 lows countries: the picker lists countries by name, accents with their letter (was by ISO code: Österreich first)');
+    $r65lSorted = array_values(ShippingService::sortedByName(['AT' => 'Rakúsko', 'CZ' => 'Česko', 'DE' => 'Nemecko', 'GR' => 'Grécko', 'HR' => 'Chorvátsko', 'HU' => 'Maďarsko', 'SK' => 'Slovensko']));
+    assert_equals(['Česko', 'Grécko', 'Chorvátsko', 'Maďarsko', 'Nemecko', 'Rakúsko', 'Slovensko'], $r65lSorted,
+        'R65 lows countries: the picker lists countries by name, in the alphabet of the page (was by ISO code: Austria first)');
     $r65lState = CheckoutService::formState([], false);
     $r65lNames = array_values($r65lState['billing_countries']);
     assert_true($r65lNames === array_values(ShippingService::sortedByName($r65lState['billing_countries'])) && array_key_first($r65lState['billing_countries']) !== 'AT'
