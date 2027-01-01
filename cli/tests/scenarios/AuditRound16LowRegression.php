@@ -30,8 +30,11 @@ assert_true(str_contains((string)file_get_contents(dirname(TEST_CLI_DIR) . '/the
     'R16 low: the text hero drops the 16:5 box');
 
 // 3. The delivery note printed "SK" and the method's code ("packeta_pickup"). It names the country and the method.
+$r16lLocale = I18n::locale();
+I18n::setLocale('sk');
 assert_true(in_array('Slovensko', DeliveryNote::recipientLines(['address' => ['country' => 'sk'], 'order' => ['customer_name' => 'Jana R16']]), true),
     'R16 low: the delivery note names the country (Slovensko), not SK');
+I18n::setLocale($r16lLocale);
 $r16lMethod = new ReflectionMethod(DeliveryNote::class, 'shippingMethod');
 assert_equals(['R16 box delivery', 'R16 courier', ''], [
     $r16lMethod->invoke(null, ['order' => ['shipping_method' => 'r16_courier'], 'rate' => ['label' => 'R16 box delivery']]),

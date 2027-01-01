@@ -197,10 +197,10 @@ $mpcCases += [
     'GB no tax code' => ['country' => 'GB', 'skus' => ['MPC-NOCODE' => 1]],
 ];
 // Names alone offer no country: the checkout's lists are the same until a shipping zone names it.
-assert_equals(203, count(CountryNames::EXTRA), 'Managed Payments: names of the 203 further countries');
-assert_equals([], array_intersect_key(CountryNames::EXTRA, (new ReflectionClassConstant(ShippingService::class, 'COUNTRY_NAMES'))->getValue()), 'Managed Payments: no country is named twice');
-assert_equals([], array_diff(array_keys(array_intersect_key(ShippingService::billingCountries(), CountryNames::EXTRA)), array_keys(ShippingService::destinationCountries())), 'Managed Payments: a named country is not offered for billing by itself');
-assert_equals(['Canada', 'Kosovo', 'Slovensko', 'ZZ'], array_map([ShippingService::class, 'countryName'], ['ca', 'XK', 'SK', 'ZZ']), 'Managed Payments: country names');
+$mpcAlways = (new ReflectionClassConstant(ShippingService::class, 'BILLING_COUNTRIES'))->getValue();
+assert_equals([237, 34], [count(CountryNames::all('en')), count($mpcAlways)], 'Managed Payments: 237 countries are named, 34 of them always offered for billing');
+assert_equals([], array_diff(array_keys(ShippingService::billingCountries()), $mpcAlways, array_keys(ShippingService::destinationCountries())), 'Managed Payments: a named country is not offered for billing by itself');
+assert_equals(['Canada', 'Kosovo', 'Slovakia', 'ZZ'], array_map(static fn(string $c): string => ShippingService::countryNameIn($c, 'en'), ['ca', 'XK', 'SK', 'ZZ']), 'Managed Payments: country names');
 foreach (['sk', 'cs', 'en', 'de', 'hu', 'pl', 'es'] as $mpcLocale) {
     $mpcMails = array_map(static fn(string $stripe): string => MailService::render('order_confirmation', $mpcLocale, ['sold_by_stripe' => $stripe, 'seller_email' => 'shop@mpc.example'] + EmailTemplates::SAMPLE)['html'], ['1', '']);
     assert_equals([true, true, false], [str_contains($mpcMails[0], 'Stripe (Link)'), str_contains($mpcMails[0], 'shop@mpc.example'), str_contains($mpcMails[1], 'Stripe')],

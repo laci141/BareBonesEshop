@@ -30,26 +30,10 @@ class ShippingService
         'parcel_value', 'parcel_weight_g', 'parcel_count',
     ];
 
-    /** Country names in their own language, so the list reads the same in every storefront locale. */
-    private const COUNTRY_NAMES = [
-        'AT' => 'Österreich', 'BE' => 'België / Belgique', 'BG' => 'България', 'CH' => 'Schweiz / Suisse', 'CY' => 'Κύπρος',
-        'CZ' => 'Česko', 'DE' => 'Deutschland', 'DK' => 'Danmark', 'EE' => 'Eesti', 'ES' => 'España', 'FI' => 'Suomi',
-        'FR' => 'France', 'GB' => 'United Kingdom', 'GR' => 'Ελλάδα', 'HR' => 'Hrvatska', 'HU' => 'Magyarország',
-        'IE' => 'Ireland', 'IS' => 'Ísland', 'IT' => 'Italia', 'LI' => 'Liechtenstein', 'LT' => 'Lietuva',
-        'LU' => 'Luxembourg', 'LV' => 'Latvija', 'MT' => 'Malta', 'NL' => 'Nederland', 'NO' => 'Norge', 'PL' => 'Polska',
-        'PT' => 'Portugal', 'RO' => 'România', 'SE' => 'Sverige', 'SI' => 'Slovenija', 'SK' => 'Slovensko',
-        'UA' => 'Україна', 'US' => 'United States',
-    ];
-
-    /** R19: English names for documents printed in English (an EN delivery note said "Slovensko"). */
-    private const COUNTRY_NAMES_EN = [
-        'AT' => 'Austria', 'BE' => 'Belgium', 'BG' => 'Bulgaria', 'CH' => 'Switzerland', 'CY' => 'Cyprus',
-        'CZ' => 'Czechia', 'DE' => 'Germany', 'DK' => 'Denmark', 'EE' => 'Estonia', 'ES' => 'Spain', 'FI' => 'Finland',
-        'FR' => 'France', 'GB' => 'United Kingdom', 'GR' => 'Greece', 'HR' => 'Croatia', 'HU' => 'Hungary',
-        'IE' => 'Ireland', 'IS' => 'Iceland', 'IT' => 'Italy', 'LI' => 'Liechtenstein', 'LT' => 'Lithuania',
-        'LU' => 'Luxembourg', 'LV' => 'Latvia', 'MT' => 'Malta', 'NL' => 'Netherlands', 'NO' => 'Norway', 'PL' => 'Poland',
-        'PT' => 'Portugal', 'RO' => 'Romania', 'SE' => 'Sweden', 'SI' => 'Slovenia', 'SK' => 'Slovakia',
-        'UA' => 'Ukraine', 'US' => 'United States',
+    /** Countries a billing address may always be in (billingCountries()). */
+    private const BILLING_COUNTRIES = [
+        'AT', 'BE', 'BG', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IS', 'IT', 'LI', 'LT',
+        'LU', 'LV', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'UA', 'US',
     ];
 
     /**
@@ -77,49 +61,42 @@ class ShippingService
 
     /**
      * R31: countries a billing address may be in. A buyer is invoiced wherever they are registered, not only where the
-     * store delivers, so this is every named country plus the delivery countries, as code => name sorted by code.
+     * store delivers, so this is BILLING_COUNTRIES plus the delivery countries, as code => name sorted by code.
      * @return array<string,string>
      */
     public static function billingCountries(): array
     {
-        $countries = self::COUNTRY_NAMES + self::destinationCountries();
+        $countries = self::destinationCountries();
+        foreach (self::BILLING_COUNTRIES as $code) $countries[$code] = self::countryName($code);
         ksort($countries);
         return $countries;
     }
 
     /**
      * R65 (review round 25, low UX): code => name sorted by name for a country picker (the checkout listed them by ISO
-     * code: Österreich first, Česko between CH and DE). Accents sort with their letter (Č after C, Ö with O).
+     * code), in the alphabet of the page's language: Č after C, in Slovak Ch after H. The order is the one of the names'
+     * list, so it does not depend on PHP's intl extension. A code without a name comes last.
      * @param array<string,string> $countries
      * @return array<string,string>
      */
     public static function sortedByName(array $countries, ?string $locale = null): array
     {
-        $collator = class_exists(\Collator::class) ? new \Collator($locale ?? I18n::locale()) : null;
-        $key = static function (string $name): string {
-            $plain = class_exists(\Normalizer::class) ? (string)preg_replace('/\p{Mn}+/u', '', (string)\Normalizer::normalize($name, \Normalizer::FORM_D)) : $name;
-            return mb_strtolower($plain, 'UTF-8');
-        };
-        uksort($countries, static function (string $a, string $b) use ($countries, $collator, $key): int {
-            $order = $collator !== null ? (int)$collator->compare($countries[$a], $countries[$b]) : strcmp($key($countries[$a]), $key($countries[$b]));
-            return $order !== 0 ? $order : strcmp($a, $b);
-        });
+        $order = array_flip(array_keys(CountryNames::all($locale ?? I18n::locale())));
+        uksort($countries, static fn(string $a, string $b): int => [$order[$a] ?? PHP_INT_MAX, $a] <=> [$order[$b] ?? PHP_INT_MAX, $b]);
         return $countries;
     }
 
-    /** A country's name in its own language ("Slovensko"), else in English (CountryNames); an unknown code stays the code. */
+    /** A country's name in the page's language ("Chorvátsko", "Croatia"); an unknown code stays the code. */
     public static function countryName(string $code): string
     {
-        $code = strtoupper(trim($code));
-        return self::COUNTRY_NAMES[$code] ?? CountryNames::EXTRA[$code] ?? $code;
+        return self::countryNameIn($code, I18n::locale());
     }
 
-    /** A country's name on a document in $locale: English in English, otherwise the name in the country's own language. */
+    /** A country's name on a document or in an e-mail in $locale. */
     public static function countryNameIn(string $code, string $locale): string
     {
         $code = strtoupper(trim($code));
-        if ($locale === 'en' && isset(self::COUNTRY_NAMES_EN[$code])) return self::COUNTRY_NAMES_EN[$code];
-        return self::countryName($code);
+        return CountryNames::all($locale)[$code] ?? $code;
     }
 
     /** Override adapters for testing */
