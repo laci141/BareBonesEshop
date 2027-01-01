@@ -98,6 +98,10 @@ providers `core.latest-products`, `core.category-products`, `core.tagged-product
 `core.curated-products`, `core.featured-categories`, `core.specification-values` and `core.banner`.
 See `themes/bookshop/layouts.json`.
 
+`title` and `description` of `homepage` are its browser title and search engine description. In a shop with more
+languages add `"translations": {"sk": {"title": "...", "description": "..."}}` next to them; a language or field that is
+missing there uses the plain `title` and `description`.
+
 Pages built from sections are `homepage`, `product`, `cms` (and CMS page templates), `account` and `wishlist`. The
 category, search, cart and checkout pages are fixed templates (`themes/default/blocks/storefront/category-page.html`,
 `search-results.html`, `cart.html`, `checkout.html`), overridden by the same path in your theme's `blocks/`;

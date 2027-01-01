@@ -833,7 +833,8 @@ multi-currency, immutable quote→order→payment→invoice→OSS VAT snapshots,
 `robots.txt`, JSON-LD: Organization / WebSite searchbox / BreadcrumbList /
 Product / AggregateRating). Absolute SEO URLs come from `app_url` only, never from
 the request `Host` header; without `app_url`, `sitemap.xml` answers 503 and
-`robots.txt` omits its `Sitemap:` line.
+`robots.txt` omits its `Sitemap:` line. Static pages next to the shop join the sitemap through `sitemap_extra` in
+`config.php` (`['/demo/']`).
 
 **Customer accounts** — registration, login, password reset, addresses, order
 history, invoices, GDPR self-service (data export + erase), product reviews,

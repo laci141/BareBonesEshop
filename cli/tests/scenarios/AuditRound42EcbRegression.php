@@ -14,6 +14,9 @@ foreach (['20261113180000_invoice_oss_net', '20261113190000_oss_threshold_totals
     (require TEST_CLI_DIR . "/../migrations/{$r42eMigration}.php")->up($pdo, Db::isSqlite());
 }
 Db::forgetSchema($pdo);
+// On 31 December of the year of the configured EUR rates: in January, February and June no Friday below was suitable and
+// the suite failed.
+ShopTime::setNowForTesting(strtotime(substr((string)json_decode((string)file_get_contents(TEST_CLI_DIR . '/../config/vat-rates.json'), true)['eur_exchange_rates_as_of'], 0, 4) . '-12-31 12:00:00 UTC'));
 $r42eRates = $pdo->query('SELECT currency, rate, as_of FROM eur_exchange_rates')->fetchAll(PDO::FETCH_NUM);
 $r42eHistory = $pdo->query('SELECT currency, as_of, rate FROM eur_exchange_rate_history')->fetchAll(PDO::FETCH_NUM);
 $r42eInvoices = [];
@@ -155,6 +158,7 @@ try {
     $r42eRestore = $pdo->prepare('INSERT INTO eur_exchange_rates (currency, rate, as_of) VALUES (?, ?, ?)');
     foreach ($r42eRates as $r42eRate) $r42eRestore->execute($r42eRate);
     foreach ($r42eHistory as $r42eRow) $r42eHistoryRow->execute($r42eRow);
+    ShopTime::setNowForTesting(null);
     EurRates::reset();
     OssThreshold::reset();
 }

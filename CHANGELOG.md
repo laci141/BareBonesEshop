@@ -732,6 +732,16 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
 
 ### Changes
 
+- **Titles, sitemap and search (audit of the guitar.sk shop).** The homepage title and description can be given per
+  language: `"translations": {"sk": {"title": "...", "description": "..."}}` next to `title` in the `homepage` of
+  `layouts.json` (or `storefront.pages.home` of a store). The browser title of the homepage is now that title (it was
+  always "Home"), and a product's SEO title is used in its browser title too, not only in `og:title`: a shop that
+  filled these in will see its titles in search engines change. `/sitemap.xml` leaves out a category without an active
+  product of its own or of a subcategory. Search by relevance lists a product named exactly as the query first, and "F#"
+  or "C++" finds only products with that text (was: every word starting with the letter).
+- **Static pages in the sitemap (request of the guitar.sk shop).** `sitemap_extra` in config.php lists local paths of pages next to
+  the shop that are not CMS pages (`['/demo/']`); `/sitemap.xml` has each once, without language versions. Empty by
+  default; an entry that is not a plain local path is left out.
 - **Large digital files sent by the web server (operator request).** `digital_download_links` in config.php, for hosting
   that cuts a PHP response after a few minutes: the worker keeps temporary links to files from 50 MB up in
   `<shop>/download-links/`, `download.php` checks the purchase, counts the download and redirects to one of them. While

@@ -23,10 +23,10 @@ if (isset($_GET['part']) && $part === 0) {
     exit;
 }
 try {
-    // Rendered once per TTL / catalog change into the store's cache namespace, then streamed from disk.
+    // Rendered once per TTL / catalog or sitemap_extra change into the store's cache namespace, then streamed from disk.
     $writer = static function($out) use ($base, $part): void { Sitemap::write($out, $base, $part); };
     header('Content-Type: application/xml; charset=utf-8');
-    PublicFeedCache::send('sitemap-' . $part . '.xml', $base, $writer);
+    PublicFeedCache::send('sitemap-' . $part . '.xml', implode("\n", [$base, ...Sitemap::extraPaths()]), $writer);
 } catch (OutOfRangeException) {
     header_remove('Content-Type');
     http_response_code(404);

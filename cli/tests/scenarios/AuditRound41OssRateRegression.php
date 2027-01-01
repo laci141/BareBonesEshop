@@ -11,6 +11,9 @@ foreach (['20261113180000_invoice_oss_net', '20261113190000_oss_threshold_totals
     (require TEST_CLI_DIR . "/../migrations/{$r41rMigration}.php")->up($pdo, Db::isSqlite());
 }
 Db::forgetSchema($pdo);
+// On 31 December of the year of the configured EUR rates: the invoice of 40 days ago is of the same year as today's (the
+// suite failed from 1 January to 9 February).
+ShopTime::setNowForTesting(strtotime(substr((string)json_decode((string)file_get_contents(TEST_CLI_DIR . '/../config/vat-rates.json'), true)['eur_exchange_rates_as_of'], 0, 4) . '-12-31 12:00:00 UTC'));
 $r41rYear = (int)ShopTime::date('Y');
 $r41rRates = $pdo->query('SELECT currency, rate, as_of FROM eur_exchange_rates')->fetchAll(PDO::FETCH_NUM);
 $r41rInvoices = [];
@@ -125,6 +128,7 @@ try {
     $pdo->exec('DELETE FROM eur_exchange_rate_history');
     $r41rRestore = $pdo->prepare('INSERT INTO eur_exchange_rates (currency, rate, as_of) VALUES (?, ?, ?)');
     foreach ($r41rRates as $r41rRate) $r41rRestore->execute($r41rRate);
+    ShopTime::setNowForTesting(null);
     EurRates::reset();
     OssThreshold::reset();
 }

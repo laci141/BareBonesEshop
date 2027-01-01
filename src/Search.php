@@ -141,13 +141,7 @@ class Search {
             $where = "p.store_id = :store AND p.status = 'active'";
             foreach (array_slice(preg_split('/\s+/u', $q) ?: [], 0, 8) as $i => $word) {
                 // R73 (review round 31, low 24): case-folded for non-ASCII letters too (Db::lower), as the FTS index it stands in for.
-                $pattern = '%' . Db::likeLiteral(mb_strtolower($word)) . '%';
-                $alternatives = [];
-                foreach (self::textColumns() as $j => $column) {
-                    $alternatives[] = Db::lower("p.{$column}") . " LIKE :like{$i}_{$j} ESCAPE '!'";
-                    $params[":like{$i}_{$j}"] = $pattern;
-                }
-                $where .= ' AND (' . implode(' OR ', $alternatives) . ')';
+                $where .= ' AND ' . self::contains("like{$i}", $word, $params);
             }
             $select = 'p.*';
             $relevance = 'p.name ASC, p.id ASC';
@@ -157,6 +151,7 @@ class Search {
             $from = "FROM products_fts fts CROSS JOIN products p ON p.id = fts.rowid";
             $where = "products_fts MATCH :q AND p.store_id = :store AND p.status = 'active'";
             $params[':q'] = self::textColumnsOnly(self::sanitizeFtsQuery($q));
+            $where .= self::signedWords($q, $params);
             $select = 'p.*, rank';
             $relevance = 'rank';
         } else {
@@ -196,16 +191,17 @@ class Search {
         $stmt->execute($params);
         $total = (int)$stmt->fetchColumn();
 
+        $exact = [];
         $orderBy = match ($sort) {
             'price_asc' => 'p.price ASC, p.id ASC',
             'price_desc' => 'p.price DESC, p.id ASC',
             'name_asc' => 'p.name ASC, p.id ASC',
             'name_desc' => 'p.name DESC, p.id ASC',
             'newest' => 'p.created_at DESC, p.id DESC',
-            default => $relevance,
+            default => self::exactNameFirst($q, $exact) . ", {$relevance}",
         };
         $stmt = $db->prepare("SELECT {$select} {$from} WHERE {$where} ORDER BY {$orderBy} LIMIT :limit OFFSET :offset");
-        $fetch = $params + [':limit' => $perPage, ':offset' => $offset];
+        $fetch = $params + $exact + [':limit' => $perPage, ':offset' => $offset];
         if ($rank !== '') $fetch[':q_rel'] = $rank;
         foreach ($fetch as $name => $value) $stmt->bindValue($name, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
         $stmt->execute();
@@ -222,6 +218,50 @@ class Search {
         ];
     }
 
+    /** Condition: one of textColumns() contains $word, letter case ignored. Placeholders start with $name. */
+    private static function contains(string $name, string $word, array &$params): string {
+        $alternatives = [];
+        foreach (self::textColumns() as $j => $column) {
+            $alternatives[] = Db::lower("p.{$column}") . " LIKE :{$name}_{$j} ESCAPE '!'";
+            $params[":{$name}_{$j}"] = '%' . Db::likeLiteral(mb_strtolower($word)) . '%';
+        }
+        return '(' . implode(' OR ', $alternatives) . ')';
+    }
+
+    /** "F#", "F#m", "C++": a letter whose sign is part of the word; null for any other word. */
+    private static function signedWord(string $word): ?string {
+        return preg_match('/^\p{L}[#+]+[\p{L}\p{N}]*/u', $word, $match) === 1 ? $match[0] : null;
+    }
+
+    /** The SQLite index keeps only letters and digits ("F#" found every word starting with F): signed words must be there as typed. */
+    private static function signedWords(string $q, array &$params): string {
+        $where = '';
+        foreach (array_slice(preg_split('/\s+/u', trim($q)) ?: [], 0, 8) as $i => $word) {
+            $signed = self::signedWord($word);
+            if ($signed !== null) $where .= ' AND ' . self::contains("signed{$i}", $signed, $params);
+        }
+        return $where;
+    }
+
+    /**
+     * Sorts a product named exactly $q (its own name, or its name in the page's language) before those that only mention
+     * it: a bundle that lists "Blue Hour" in its summary came before the product Blue Hour.
+     */
+    private static function exactNameFirst(string $q, array &$params): string {
+        $name = mb_strtolower((string)preg_replace('/\s+/u', ' ', $q));
+        $params[':exact'] = $name;
+        $cases = 'WHEN ' . Db::lower('p.name') . ' = :exact THEN 0';
+        if (Db::hasColumn('products', 'search_names') && preg_match('/^[A-Za-z]{2,3}(-[A-Za-z]{2})?$/D', I18n::locale())) {
+            // search_names holds every translated name, so the JSON is read only for a product that contains the text.
+            $translated = "JSON_EXTRACT(p.translations, '$.\"" . I18n::locale() . "\".name')";
+            if (!Db::isSqlite()) $translated = "JSON_UNQUOTE({$translated})";
+            $cases .= ' WHEN ' . Db::lower('p.search_names') . " LIKE :exact_in ESCAPE '!' THEN CASE WHEN JSON_VALID(p.translations) THEN CASE WHEN "
+                . Db::lower($translated) . ' = :exact_translated THEN 0 ELSE 1 END ELSE 1 END';
+            $params += [':exact_in' => '%' . Db::likeLiteral($name) . '%', ':exact_translated' => $name];
+        }
+        return "CASE {$cases} ELSE 1 END";
+    }
+
     /**
      * Autocomplete suggestions (prefix search)
      */
@@ -231,16 +271,17 @@ class Search {
         if (strlen($prefix) < 2) return [];
 
         if (Db::isSqlite()) {
-            $ftsQuery = self::textColumnsOnly('"' . self::escFts($prefix) . '" *');
+            $params = [':q' => self::textColumnsOnly('"' . self::escFts($prefix) . '" *'), ':store' => StoreContext::current()->catalogId(), ':limit' => $limit];
+            $signed = self::signedWords($prefix, $params);
             $stmt = $db->prepare("
                 SELECT DISTINCT p.name, p.slug
                 FROM products_fts fts
                 CROSS JOIN products p ON p.id = fts.rowid
-                WHERE products_fts MATCH :q AND p.store_id = :store AND p.status = 'active'
+                WHERE products_fts MATCH :q AND p.store_id = :store AND p.status = 'active'{$signed}
                 ORDER BY rank
                 LIMIT :limit
             ");
-            $stmt->execute([':q' => $ftsQuery, ':store' => StoreContext::current()->catalogId(), ':limit' => $limit]);
+            $stmt->execute($params);
         } else {
             [$match, $params] = self::mysqlMatch($prefix, [':store' => StoreContext::current()->catalogId()]);
             $stmt = $db->prepare("
@@ -303,7 +344,7 @@ class Search {
                 foreach ($tokens as $j => $token) $required[] = '+' . $token . ($i === count($words) - 1 && $j === count($tokens) - 1 ? '*' : '');
                 continue;
             }
-            $word = preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word) ?? $word;
+            $word = self::signedWord($word) ?? preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word) ?? $word;
             $alternatives = [];
             foreach (self::textColumns() as $j => $column) {
                 $alternatives[] = "p.{$column} LIKE :mlike{$i}_{$j} ESCAPE '!'";

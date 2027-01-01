@@ -257,13 +257,16 @@ final class StorefrontViewModel
         $themePage = (array)(Template::loadLayouts()['pages']['homepage'] ?? []);
         $pageConfig = (array)($storeConfig['storefront']['pages']['home'] ?? $themePage);
         $sections = self::pageSections((array)($pageConfig['sections'] ?? []), ['page_type' => 'home']);
-        $title = trim((string)($pageConfig['title'] ?? '')) ?: I18n::t('home');
+        // The title and description in the page's language: translations.<locale> of the page, else its own ones.
+        $translation = (array)($pageConfig['translations'][I18n::locale()] ?? []);
+        $text = static fn(string $field): string => trim((string)($translation[$field] ?? '')) ?: trim((string)($pageConfig[$field] ?? ''));
+        $title = $text('title') ?: I18n::t('home');
         return [
             'page' => [
                 'slug' => '', 'type' => 'home', 'template' => 'homepage',
                 'layout' => self::slug((string)($pageConfig['layout'] ?? 'storefront'), 'storefront'),
                 'title' => $title,
-                'seo' => ['title' => $title, 'description' => (string)($pageConfig['description'] ?? ''), 'canonical_url' => Template::storeUrl('/'), 'image_url' => '', 'json_ld' => []],
+                'seo' => ['title' => $title, 'description' => $text('description'), 'canonical_url' => Template::storeUrl('/'), 'image_url' => '', 'json_ld' => []],
                 'breadcrumbs' => [], 'sections' => $sections,
             ],
             'sections' => $sections,

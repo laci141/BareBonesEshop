@@ -93,6 +93,9 @@ return [
     // Shop-owned public URL scheme; core routes stay reachable and 301 to the alias.
     // 'url_aliases' => ['/kniha/{slug}' => '/product/{slug}', '/knihy' => '/category/knihy', '/kosik' => '/?page=cart'],
     'url_aliases' => [],
+    // Static pages next to the shop that are not CMS pages, for /sitemap.xml: local paths such as '/demo/', listed once
+    // each without language versions. No query, no other domain.
+    'sitemap_extra' => [],
     // Core drift guard (php cli/drift-guard.php check --notify, daily cron). Shop code lives in
     // themes/<shop> or config, so only real core edits are reported. recipients fall back to admin_email.
     'drift_guard' => ['recipients' => [], 'exclude' => []],
