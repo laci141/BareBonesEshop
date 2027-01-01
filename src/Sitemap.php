@@ -11,6 +11,7 @@
  *   /category/{slug}        every category
  *   /product/{slug}         every active product
  *   /page/{slug}            every active CMS page
+ * and the static pages of config 'sitemap_extra' (extraPaths()), one <url> each without alternates.
  *
  * The generation is pure (string in, string out) so it can be unit-tested
  * without an HTTP round-trip.
@@ -49,6 +50,17 @@ class Sitemap {
         }
 
         return array_values(array_unique(array_map([UrlAliases::class, 'outbound'], $paths)));
+    }
+
+    /**
+     * Static pages next to the shop that are not CMS pages (config 'sitemap_extra' => ['/demo/']), each once. Only
+     * local paths: one leading slash, URL-encoded, no query or fragment; anything else is left out.
+     * @return list<string>
+     */
+    public static function extraPaths(): array {
+        $paths = Security::config()['sitemap_extra'] ?? [];
+        return array_values(array_unique(array_filter(is_array($paths) ? $paths : [],
+            static fn(mixed $path): bool => is_string($path) && preg_match('#^/[A-Za-z0-9._~%-][A-Za-z0-9._~%/-]*$#D', $path) === 1)));
     }
 
     /**
@@ -181,11 +193,26 @@ class Sitemap {
      * @return Generator<int, array{0: int, 1: string}>
      */
     private static function partEntries(array $stores, string $base): Generator {
+        $wrapper = strlen(self::URLSET_OPEN) + strlen(self::URLSET_CLOSE);
+        [$number, $count, $bytes] = [1, 0, $wrapper];
+        foreach (self::urlEntries($stores, $base) as $entry) {
+            if ($count > 0 && ($count >= self::$maxUrls || $bytes + strlen($entry) > self::$maxBytes)) {
+                [$number, $count, $bytes] = [$number + 1, 0, $wrapper];
+            }
+            $count++;
+            $bytes += strlen($entry);
+            yield [$number, $entry];
+        }
+    }
+
+    /**
+     * Every <url> entry of the sitemap on $base: the shop's pages with their alternates, then extraPaths().
+     * @return Generator<int, string>
+     */
+    private static function urlEntries(array $stores, string $base): Generator {
         // R23: quotes are escaped too (a CSV slug with " ended the href attribute and broke the sitemap).
         $e = static fn(string $s): string => htmlspecialchars(MarketingFeed::xmlText($s), ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $defaultStore = (string)(Bootstrap::stores()['default_store'] ?? '');
-        $wrapper = strlen(self::URLSET_OPEN) + strlen(self::URLSET_CLOSE);
-        [$number, $count, $bytes] = [1, 0, $wrapper];
         $versions = self::languageVersions($stores);
         $bases = self::bases($stores, $base);
         foreach (self::entries($stores) as [$path, $storeIds, $localized]) {
@@ -223,16 +250,9 @@ class Sitemap {
                 $locs[] = [$url, $selfCode === null ? $links : $linksOf(array_replace($alternates, [$selfCode => $url]))];
             }
             foreach ($languageUrls as $storeId => $list) if ($bases[$storeId] === $base) foreach ($list as $url) $locs[] = [$url, $links];
-            foreach ($locs as [$url, $urlLinks]) {
-                $entry = "  <url>\n" . '    <loc>' . $e($url) . "</loc>\n" . $urlLinks . "  </url>\n";
-                if ($count > 0 && ($count >= self::$maxUrls || $bytes + strlen($entry) > self::$maxBytes)) {
-                    [$number, $count, $bytes] = [$number + 1, 0, $wrapper];
-                }
-                $count++;
-                $bytes += strlen($entry);
-                yield [$number, $entry];
-            }
+            foreach ($locs as [$url, $urlLinks]) yield "  <url>\n" . '    <loc>' . $e($url) . "</loc>\n" . $urlLinks . "  </url>\n";
         }
+        foreach (self::extraPaths() as $path) yield "  <url>\n" . '    <loc>' . $e($base . $path) . "</loc>\n  </url>\n";
     }
 
     /** Rows of one product keyset chunk (products.slug is globally unique, so it is the cursor). */

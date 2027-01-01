@@ -732,6 +732,9 @@ Run `php cli/update.php doctor --package=...` before `apply`, and `php cli/setup
 
 ### Changes
 
+- **Static pages in the sitemap (request of the guitar.sk shop).** `sitemap_extra` in config.php lists local paths of pages next to
+  the shop that are not CMS pages (`['/demo/']`); `/sitemap.xml` has each once, without language versions. Empty by
+  default; an entry that is not a plain local path is left out.
 - **Large digital files sent by the web server (operator request).** `digital_download_links` in config.php, for hosting
   that cuts a PHP response after a few minutes: the worker keeps temporary links to files from 50 MB up in
   `<shop>/download-links/`, `download.php` checks the purchase, counts the download and redirects to one of them. While
