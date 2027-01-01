@@ -62,7 +62,6 @@ $e = fn(string $s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 // ============================================================
 // Route & fetch data
 // ============================================================
-$title = Template::pageTitle($t('home'));
 $content = '';
 
 switch ($page) {
@@ -90,7 +89,7 @@ switch ($page) {
             break;
         }
         $content = renderProduct($product);
-        $title = Template::pageTitle((string)($GLOBALS['storefront_view_model']['page']['title'] ?? $product['name']));
+        $title = Template::pageTitle((string)($GLOBALS['storefront_view_model']['page']['seo']['title'] ?? $product['name']));
         break;
 
     case 'search':
@@ -176,6 +175,7 @@ switch ($page) {
 
     case 'home':
         $content = renderHome();
+        $title = Template::pageTitle((string)$GLOBALS['storefront_view_model']['page']['seo']['title']);
         break;
 
     default: // a page registered by an extension ("<code>" or "<code>.<name>"), otherwise a real 404 (not the homepage with 200)

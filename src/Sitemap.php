@@ -8,7 +8,7 @@
  *
  * Canonical (locale-neutral, prefix-less) paths covered:
  *   /                       homepage
- *   /category/{slug}        every category
+ *   /category/{slug}        every category with an active product (its own or a subcategory's)
  *   /product/{slug}         every active product
  *   /page/{slug}            every active CMS page
  * and the static pages of config 'sitemap_extra' (extraPaths()), one <url> each without alternates.
@@ -33,10 +33,10 @@ class Sitemap {
         $store ??= StoreContext::current();
         $paths = ['/'];
 
+        foreach (array_keys(self::categoryOwners([$store->catalogId()])) as $slug) $paths[] = '/category/' . $slug;
         try {
             $db = Db::get();
             $queries = [
-                '/category/' => ["SELECT slug FROM categories WHERE store_id = :store AND slug IS NOT NULL AND slug != '' ORDER BY slug", $store->catalogId()],
                 '/product/' => ["SELECT slug FROM products WHERE store_id = :store AND status = 'active' AND slug IS NOT NULL AND slug != '' ORDER BY slug", $store->catalogId()],
                 '/page/' => ["SELECT slug FROM pages WHERE store_id = :store AND status = 'active' AND slug IS NOT NULL AND slug != '' ORDER BY slug", $store->id()],
             ];
@@ -293,7 +293,7 @@ class Sitemap {
         yield ['/', array_map('strval', array_keys($stores)), []];
 
         $catalogs = $owners('catalog');
-        foreach (self::slugOwners("SELECT DISTINCT slug, store_id FROM categories WHERE slug IS NOT NULL AND slug != ''", array_keys($catalogs)) as $slug => $catalogIds) {
+        foreach (self::categoryOwners(array_keys($catalogs)) as $slug => $catalogIds) {
             $serving = array_merge(...array_map(static fn(string $catalog): array => $catalogs[$catalog], $catalogIds));
             yield [UrlAliases::outbound('/category/' . $slug), self::inStoreOrder($serving, $stores), []];
         }
@@ -314,23 +314,56 @@ class Sitemap {
     }
 
     /**
-     * Slug => owner ids (catalogs or stores) for the small per-owner tables (categories, CMS pages), in slug order.
+     * Slug => catalogs of the categories whose page lists a product: an active one of the category itself (primary or
+     * extra) or of a subcategory, by path as Categories::descendantIds(). An empty one is left out until it has one.
+     * @return array<string, list<string>>
+     */
+    private static function categoryOwners(array $catalogs): array {
+        $categories = [];
+        foreach (self::ownedRows('SELECT id, slug, path, store_id FROM categories WHERE 1 = 1', 'store_id', $catalogs) as $row) $categories[(int)$row['id']] = $row;
+        $filled = [];
+        $paths = [];
+        foreach (["SELECT DISTINCT category_id, store_id FROM products WHERE status = 'active' AND category_id IS NOT NULL" => 'store_id',
+            "SELECT DISTINCT pc.category_id, p.store_id FROM product_categories pc JOIN products p ON p.id = pc.product_id WHERE p.status = 'active'" => 'p.store_id'] as $sql => $column) {
+            foreach (self::ownedRows($sql, $column, $catalogs) as $row) {
+                $category = $categories[(int)$row['category_id']] ?? null;
+                if ($category === null || (string)$category['store_id'] !== (string)$row['store_id']) continue;
+                $filled[(int)$row['category_id']] = true;
+                for ($path = (string)$category['path']; $path !== ''; $path = (string)substr($path, 0, (int)strrpos($path, '/'))) $paths[(string)$row['store_id']][$path] = true;
+            }
+        }
+        $grouped = [];
+        foreach ($categories as $id => $row) {
+            if ((string)$row['slug'] === '' || (!isset($filled[$id]) && !isset($paths[(string)$row['store_id']][(string)$row['path']]))) continue;
+            $grouped[(string)$row['slug']][(string)$row['store_id']] = (string)$row['store_id'];
+        }
+        ksort($grouped, SORT_STRING);
+        return array_map('array_values', $grouped);
+    }
+
+    /**
+     * Slug => owner ids (stores) for the small per-owner tables (CMS pages), in slug order.
      * @return array<string, list<string>>
      */
     private static function slugOwners(string $sql, array $owners): array {
+        $grouped = [];
+        foreach (self::ownedRows($sql, 'store_id', $owners) as $row) $grouped[(string)$row['slug']][] = (string)$row['store_id'];
+        ksort($grouped, SORT_STRING);
+        return $grouped;
+    }
+
+    /** Rows of $sql (ending in its WHERE) whose $column is one of $owners. */
+    private static function ownedRows(string $sql, string $column, array $owners): array {
         if (!$owners) return [];
         $params = [];
         foreach (array_values($owners) as $i => $owner) $params[":o{$i}"] = (string)$owner;
-        $grouped = [];
         try {
-            $stmt = Db::get()->prepare($sql . ' AND store_id IN (' . implode(', ', array_keys($params)) . ')');
+            $stmt = Db::get()->prepare("{$sql} AND {$column} IN (" . implode(', ', array_keys($params)) . ')');
             $stmt->execute($params);
-            while (($row = $stmt->fetch(PDO::FETCH_ASSOC)) !== false) $grouped[(string)$row['slug']][] = (string)$row['store_id'];
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Throwable) {
             return []; // fresh install — the table may not exist yet
         }
-        ksort($grouped, SORT_STRING);
-        return $grouped;
     }
 
     /**
